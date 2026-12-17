@@ -33,7 +33,7 @@ Run the full bench at least once per batch; a change that turns a PASS into a FA
    Union Brigade) - needs cavalry-vs-cavalry melee.
 6. Defensive skirmish screen on HOLD (segment) positions, not only waiting lines.
 7. (DONE 2026-12-17) Slightly wounded steady men stay in the ranks (~1 in 10 walking wounded; anchor: 13th NC, 15 of 150 back within two days - forum source, weak). Firefights unchanged on the bench (t20).
-8. Fatigue over hours: units "fought out" late in a battle (find sources).
+8. (CHECKED 2026-12-17) Fought-out units: already modelled as 'spent' (low ammunition, 35% losses, 45/60 min engaged) -> relieved by the next brigade; O.R. accounts support ammunition-driven relief and return (research/weapons_sources.md). Thresholds still ASSUMED - a source for typical minutes engaged before relief would firm them up.
 9. Rerun and render demo GIFs: demo_roles, demo_cover_wall, demo_cover_crops, demo_guns_squares.
 10. Quatre Bras battle file (parked), Bloody Lane fixes (parked), WWII tables.
 

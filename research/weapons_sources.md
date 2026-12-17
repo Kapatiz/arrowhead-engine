@@ -25,3 +25,15 @@
   to treat and caused fewer deaths than gunshot (Acta Periodica Duellatorum, 2016).
 - French heavy cavalry swords were made for the thrust, light cavalry sabres for the cut (historyofwar 'Sabre
   (Napoleonic)'). -> not yet distinguished in the wound tables (backlog).
+
+## Running out: ammunition, relief and being 'fought out' (checks eras SPENT; command/doctrine_musket.py)
+- Regiments were relieved in turn as each exhausted its ammunition; some refilled their boxes and went back, once even a
+  third time (O.R. series I vol. XI/2, Peninsular campaign, via civilwar.com).
+- An Antietam regiment stayed at a fence about half an hour until its ammunition was nearly gone, advanced again, then
+  withdrew to get ammunition and reorganize; many men had left the field carrying wounded to the rear; about four hours
+  in action (O.R. series I vol. XIX/1, via civilwar.com).
+- A North Carolina regiment, its ammunition exhausted, was relieved and marched a mile to the rear for ammunition and
+  water, rested half an hour and came back into support (N.C. regimental histories, ECU digital collections).
+-> The engine already does this: a unit reports itself spent on low rounds (SPENT ammo 8/10), losses 35%, or time
+   engaged (45/60 min) and the division sends the next brigade to relieve it. Ammunition and relief are sourced in kind;
+   the thresholds are ASSUMED.
