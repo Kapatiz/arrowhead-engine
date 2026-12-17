@@ -21,6 +21,12 @@ TARGETS={
  'reverse_slope_1815':[
    ('under artillery fire alone the battalion goes back behind the crest (>=70% hidden from the guns)',lambda r: _side(r,0).get('hidden',0)>=0.7,0.7,
     'Waterloo: Wellington had the infantry move to the reverse slope and lie down (warfarehistorynetwork; erenow battlefield guide). Share ASSUMED'),],
+ 'cav_reserve_1815':[
+   ('a fresh reserve beats blown, scattered horse (the blown regiment gives way first)',lambda r: _first_rally(r)==0,0.7,
+    'Waterloo: the Union Brigade, horses blown and men scattered, overwhelmed by a countercharge of fresh French lancers and cuirassiers (warfarehistorynetwork; Warlord; history-hit). Pass rate ASSUMED'),
+   ('the losers of the cavalry fight lose more men than the winners',lambda r: _down_side(r,0)>_down_side(r,1),0.7,
+    'du Picq: the losses fall in the flight; Union Brigade losses at Waterloo. Direction sourced, margin not'),
+ ],
  'flank_attack_1862':[
    ('struck in the flank while fighting to its front, the regiment gives way within 8 minutes of the flank fire',lambda r: _gives_after(r,0,1,480),0.6,
     'Antietam, West Woods: Sedgwick\'s division, hit in the flank, lost 2,200 of 5,300 men in about twenty minutes and fell back (NPS; battlefields.org). Window ASSUMED'),
@@ -127,6 +133,15 @@ def _rate_ratio(r,sd,k):
     if not f0: return 0.0
     a=((ct>=f0[0])&(ct<t0)).sum()/max(t0-f0[0],60.0); b=((ct>=t0)&(ct<t0+300)).sum()/300.0
     return float(b/max(a,1e-3))
+def _first_rally(r):
+    """the side whose cavalry first goes back to rally (-1 if none)"""
+    best=None
+    for g in _cav(r):
+        t=[t for t,s in g['states'] if s=='RALLY']
+        if t and (best is None or t[0]<best[0]): best=(t[0],g['side'])
+    return best[1] if best else -1
+def _down_side(r,sd):
+    g=[x for x in r['regs'] if x['side']==sd]; return sum(x['n']-x['fit'] for x in g)/max(sum(x['n'] for x in g),1)
 def _side(r,sd):
     g=[x for x in _inf(r) if x['side']==sd]; return g[0] if g else {}
 def _cover_ratio2(r):

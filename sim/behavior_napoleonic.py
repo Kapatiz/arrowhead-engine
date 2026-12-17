@@ -179,7 +179,45 @@ class Behavior(MusketBehavior):
                 W.on_sound('shout',*mem['c'],reg=un.rid,sub='orders')
             mem.pop('react_at',None)
     # ------------------------------------------------------------------ cavalry
-    def _cav_target(self,W,un):
+    def _horse_meet(self,W,un,o,T):
+        """two bodies of horse meet: usually one turns before or at the shock. The side that is formed, moving and fresh
+        wins; a line of horse standing to receive a charge, or one blown and scattered after its own charge, gives way.
+        A fresh second line taking a disordered, tired enemy (in flank especially) almost always won (French cavalry
+        doctrine as summarised on the Napoleonic Wargame Club board - secondary; Waterloo, the Union Brigade). The
+        weights are ASSUMED. The loser rides back to rally; the winner pursues a short way and is itself now blown."""
+        W_=W; C=self.E.CAV; pos=W.pos
+        def score(u,moving):
+            mm=self._fit_men(W,u)
+            if len(mm)==0: return -9.0
+            sc=float(W.morale[mm].mean())+0.8*u.mem.get('wind',1.0)
+            if u.mem.get('state') in ('RALLY','ROUT'): sc-=0.8                       # scattered, re-forming
+            if not moving: sc-=0.4                                                    # caught at the halt
+            if u.mem.get('spec',{}).get('cav_type') in ('cuirassier','carabinier','dragoon') : sc+=0.1   # weight of horse and man
+            return sc+W.rng.normal(0,0.15)
+        moving_o=o.mem.get('state') in ('ADV','CHARGE')
+        hd=o.mem.get('h',np.zeros(2)); flank=abs(float(un.mem['h']@hd))<0.5 or float(un.mem['h']@hd)>0.5
+        a=score(un,True)+(0.3 if flank and o.mem.get('state')!='CHARGE' else 0.0); b=score(o,moving_o)
+        win,lose=(un,o) if a>=b else (o,un)
+        lc=lose.mem['c']; lh=lose.mem['h']
+        lose.mem.update(state='RALLY',t_state=T,rally_pt=lc-lh*C['rally_back'] if lose.mem.get('state')!='RALLY' else lose.mem.get('rally_pt',lc-lh*C['rally_back']))
+        mm=self._fit_men(W,lose); W.morale[mm]=np.minimum(W.morale[mm],0.45)
+        win.mem.update(state='MELEE',t_state=T,tgt=lose.id,blow=(lose.rid,'front',False))
+        W.Cmd.log.append((T,f"{lose.name} gives way before {win.name}"))
+        W.on_sound('clash',*lose.mem['c'],reg=win.rid); W.on_sound('shout',*win.mem['c'],reg=win.rid,sub='cheer')
+    def _cav_target(self,W,un,horse_only=False,reach=700.0):
+        """enemy horse in reach: blown or scattered horse first (see _horse_meet)"""
+        from battlesim.sim.perception import known
+        best=None; c=un.mem['c']
+        for r,cn in known(un,W.T,max_age=20.0,arm='cavalry').items():
+            o=W.regs[r]
+            if o.side==un.side or cn['n']<20: continue
+            d=float(np.hypot(*(cn['pos']-c)))
+            if d>reach: continue
+            sc=0.6+d/700-(0.5 if o.mem.get('state') in ('RALLY',) else 0)-(0.4 if o.mem.get('wind',1.0)<0.4 else 0)
+            if best is None or sc<best[0]: best=(sc,o,cn['pos'])
+        if horse_only or best is not None: return best
+        return self._cav_target_foot(W,un)
+    def _cav_target_foot(self,W,un):
         """the colonel picks the most promising enemy foot his regiment can see (or has just been told of) within
         700 m: broken > faltering > in line > column > square. He goes by what was seen, not where they really are."""
         from battlesim.sim.perception import known
@@ -202,7 +240,23 @@ class Behavior(MusketBehavior):
             mem=un.mem
             if mem.get('arm')!='cavalry': continue
             st=mem.setdefault('state','WAIT'); m=self._fit_men(W,un)
-            if st=='WAIT' or len(m)==0: continue
+            if len(m)==0: continue
+            # the horses' wind: the gallop spends it, a walk or a halt gives it back. A charge faster than about 20 km/h
+            # broke the formation and blew the horses (Wikipedia 'Horses in the Napoleonic Wars'). Rates ASSUMED.
+            wind=mem.setdefault('wind',float(mem['spec'].get('wind',1.0)))
+            rate={'CHARGE':-C['wind_sprint'],'MELEE':-C['wind_melee']}.get(st,C['wind_rest'] if st in ('WAIT','RALLY') else 0.0)
+            if st=='ADV': rate=-C['wind_gallop'] if mem.get('galloping') else C['wind_rest']*0.3
+            mem['wind']=float(np.clip(wind+rate*DT,0.0,1.0))
+            if st=='WAIT':
+                # cavalry kept in reserve goes for enemy horse that comes within reach - above all horse that is blown
+                # and scattered after a charge (Waterloo: the Union Brigade, blown and scattered, was overwhelmed by a
+                # countercharge of fresh French cuirassiers and lancers - warfarehistorynetwork, Warlord, history-hit)
+                if W.step_n%8==(un.rid%8) and mem['wind']>0.5:
+                    tg=self._cav_target(W,un,horse_only=True,reach=C['react_m'])
+                    if tg is not None:
+                        mem.update(state='ADV',t_state=T,tgt=tg[1].id,countercharge=True)
+                        W.Cmd.log.append((T,f'{un.name} goes for {tg[1].name}'))
+                continue
             lost=1-len(m)/len(un.men); mc=float(W.morale[m].mean())
             h=mem['h']; l=mem['l']; c=mem['c']
             if st in ('ADV','CHARGE','MELEE') and (mc<0.35 or lost>0.5):
@@ -215,8 +269,10 @@ class Behavior(MusketBehavior):
                 else: goal=mem.get('fire_c',c+h*100)
                 d=goal-c; L=float(np.hypot(*d)); h=unit(d) if L>1 else h; mem['h']=h; mem['l']=np.array([-h[1],h[0]])
                 v=C['trot'] if L>C['gallop_at'] else C['gallop']
+                if mem['wind']<C['blown']: v=min(v,C['trot'])          # blown horses can do no more than trot
+                mem['galloping']=v>C['trot']
                 mem['c']=c+h*min(L,v*DT)
-                if tg is not None and L<C['gallop_at']:
+                if tg is not None and L<C['gallop_at'] and mem['wind']>=C['blown']:
                     mem.update(state='CHARGE',t_state=T,charges=mem.get('charges',0)+1); W.Cmd.log.append((T,f'{un.name} charges {tg[1].name}')); W.on_sound('shout',*c,reg=un.rid,sub='charge')
             elif st=='CHARGE':
                 tgt=W.Cmd.u(mem['tgt']); tm=tgt.men[W.fit(tgt.men)]
@@ -225,9 +281,12 @@ class Behavior(MusketBehavior):
                 goal=pos[cols].mean(0) if cols and tgt.mem.get('formation')!='square' else np.median(pos[tm],0)
                 d=goal-c; L=float(np.hypot(*d)); h=unit(d) if L>1 else h; mem['h']=h; mem['l']=np.array([-h[1],h[0]])
                 v=C['sprint'] if L<C['sprint_at'] else C['gallop']
+                if mem['wind']<C['blown']: v=C['trot']
                 mem['c']=c+h*min(L,v*DT)
+                horse_t=tgt.mem.get('arm')=='cavalry'
+                if horse_t and L<C['meet_m']: self._horse_meet(W,un,tgt,T)
                 near=cKDTree(pos[tm]).query(pos[m])[0]
-                if (near<4).mean()>0.15 or L<3:
+                if not horse_t and ((near<4).mean()>0.15 or L<3):
                     mem.update(state='MELEE',t_state=T); mem.pop('n_at_contact',None)
                     # where does the blow land? from the front, the flank or the rear of the battalion - and is that side
                     # covered by its formation (a square faces every way; a rear rank faced about covers the rear only)
@@ -317,15 +376,18 @@ class Behavior(MusketBehavior):
         E=self.E; C=E.CAV; pos=W.pos; rng=W.rng; dt=4*W.DT; sn_=W.step_n
         cav=np.nonzero(W.alive&(W.cond==FIT)&(W.arm==1)&(W.role==PRIVATE))[0]
         if len(cav)==0: return
-        inf=np.nonzero(W.alive&(W.cond<=WALKW)&(W.arm==0)&~W.captured)[0]
+        inf=np.nonzero(W.alive&(W.cond<=WALKW)&~W.captured&((W.arm==0)|((W.arm==1)&(W.role==PRIVATE))))[0]   # men on foot, and enemy troopers
         # a gunner under his gun carriage is hard to reach from the saddle (Lippitt: the gunners may take refuge under the
         # carriages); he is struck only now and then (share ASSUMED)
         und=getattr(W,'under',None)
         if und is not None and und.any(): inf=inf[~und[inf]|(rng.random(len(inf))<0.25)]
         if len(inf)==0: return
         tr=cKDTree(pos[inf])
+        # horsemen riding back to rally or running do not turn to fight: the losers of a cavalry fight are cut down
+        # from behind (du Picq: the losses fall in the flight)
+        flee=np.array([W.regs[r].mem.get('state') in ('RALLY','ROUT') if r>=0 else False for r in W.reg[cav]])
         for sd in (0,1):
-            hm=cav[W.side[cav]==sd]
+            hm=cav[(W.side[cav]==sd)&~flee]
             if len(hm)==0: continue
             reach=np.array([C['reach'].get(W.regs[W.reg[x]].mem['spec'].get('cav_type','hussar'),2.0) for x in hm])
             dq,iq=tr.query(pos[hm],k=3,distance_upper_bound=float(reach.max()))
@@ -343,14 +405,14 @@ class Behavior(MusketBehavior):
                         steady=bool(dd[k_]<2.5 and self._steady_front(W,np.array([rk[k_]]),pos[hm[a]][None])[0])
                     else: steady=False
                 else:
-                    steady=self._steady_front(W,np.array([j]),pos[hm[a]][None])[0]
+                    steady=False if W.arm[j]==1 else self._steady_front(W,np.array([j]),pos[hm[a]][None])[0]
                 ctype=W.regs[W.reg[hm[a]]].mem['spec'].get('cav_type','hussar')
                 p=C['strike_vs_formed']+(C['lancer_bonus_vs_formed'] if ctype=='lancer' else 0) if steady else C['strike_vs_loose']
                 if rng.random()<1-math.exp(-C['strike_rate']*dt*p):
                     W.cause=('lance' if ctype=='lancer' else 'sabre',int(W.reg[hm[a]])); self.wound(W,j,T); W.on_sound('clash',*pos[j],reg=int(W.reg[hm[a]]))
                     W.morale[j]-=0.05
                 # the man with the bayonet hits back
-                if W.cond[j]==FIT and W.role[j]==PRIVATE and rng.random()<1-math.exp(-C['bayonet_vs_horse']*dt*(1.0 if steady else 0.35)):
+                if W.cond[j]==FIT and W.role[j]==PRIVATE and W.arm[j]==0 and rng.random()<1-math.exp(-C['bayonet_vs_horse']*dt*(1.0 if steady else 0.35)):
                     W.cause=('bayonet',int(W.reg[j])); self.wound(W,hm[a],T)
         # every foot soldier with a horseman inside bayonet reach goes for him (horsemen caught inside a square die fast)
         ft=np.nonzero(W.alive&(W.cond==FIT)&(W.arm==0)&(W.role==PRIVATE)&~W.captured)[0]

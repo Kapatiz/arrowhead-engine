@@ -97,7 +97,12 @@ CAV=dict(
   refuse_dist=4.0,                                 # horses will not run onto a steady hedge of bayonets (PLACEHOLDER)
   armour_factor={'cuirassier':0.6},                # musket ball stopped by the cuirass at range (PLACEHOLDER)
   melee_vs_formed=15.0, melee_vs_loose=45.0, melee_break_loss=0.15, swirl_dist=5.0,   # PLACEHOLDER, tuned to sourced losses
-  rally_back=250.0, rally_time=90.0, max_charges=4)
+  rally_back=250.0, rally_time=90.0, max_charges=4,
+  # horses' wind (1 fresh, 0 spent) per second; below 'blown' a regiment can only trot and cannot charge. ASSUMED:
+  # about two minutes of gallop and sprint blow a regiment; a quarter of an hour at the walk or halt restores it
+  wind_gallop=0.004, wind_sprint=0.012, wind_melee=0.006, wind_rest=0.0012, blown=0.3,
+  react_m=500.0,                                   # m: a waiting cavalry reserve goes for enemy horse within this (ASSUMED)
+  meet_m=12.0)                                     # m: two bodies of horse meet - one gives way (_horse_meet)
 
 # ---- morale and fatigue (shared mechanics; starting values copied from the 1860s profile, PLACEHOLDER for 1815)
 EXPERIENCE={'veteran':1.0,'new-ish':1.25,'green':1.7,'lane':1.0}

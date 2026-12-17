@@ -174,6 +174,20 @@ def scene(name,seed=0):
                  experience='veteran',nation='british')
         cav=reg('cav','Cuirassiers',400,(500,1250),(0,-1),arm='cavalry',nation='french',cav_type='cuirassier',traits=dict(aggression=0.9))
         return _spec(name,'napoleonic_1815',[[s1,s2,bat],[cav]],[dict(t=5,kind='ATTACK',to='cav',objective=[(480,700),(520,700)])],480)
+    if name=='cav_reserve_1815':
+        # British heavy dragoons, already blown and scattered from a long charge (wind 0.25, rallying back), and a fresh
+        # French lancer regiment waiting 450 m off: does the fresh reserve go for them and win (Waterloo, the Union
+        # Brigade overwhelmed by a countercharge of fresh French lancers and cuirassiers)?
+        bri=reg('bri','Heavy dragoons (blown)',400,(500,900),(0,1),arm='cavalry',nation='british',cav_type='dragoon')
+        bri['wind']=0.25
+        fr=reg('fr','Lancers (fresh)',350,(500,1350),(0,-1),arm='cavalry',nation='french',cav_type='lancer')
+        sp=_spec(name,'napoleonic_1815',[[bri],[fr]],[dict(t=0,kind='ATTACK',to='bri',objective=[(450,1350),(550,1350)])],360)
+        return sp
+    if name=='cav_fresh_1815':
+        # the same meeting with both regiments fresh: the charging side should not always win (control)
+        bri=reg('bri','Heavy dragoons',400,(500,900),(0,1),arm='cavalry',nation='british',cav_type='dragoon')
+        fr=reg('fr','Lancers',350,(500,1350),(0,-1),arm='cavalry',nation='french',cav_type='lancer')
+        return _spec(name,'napoleonic_1815',[[bri],[fr]],[dict(t=0,kind='ATTACK',to='bri',objective=[(450,1350),(550,1350)])],360)
     if name=='artillery_column':
         # the battery of artillery_open firing at the same battalion standing in column instead of line
         s=scene('artillery_open',seed); s['name']=name
@@ -183,7 +197,7 @@ def scene(name,seed=0):
 
 SCENES=['square_cav','line_cav_flank','rally_cav','rear_about','firefight_1815','firefight_1862','assault_wall_1862','artillery_open','artillery_ridge',
         'succession_square','lane_misread','lane_hold','column_vs_line_1815','artillery_column',
-        'cover_hold_1862','cover_attack_wall_1862','reverse_slope_1815','conceal_crops_1815','guns_squares_1815','flank_attack_1862']
+        'cover_hold_1862','cover_attack_wall_1862','reverse_slope_1815','conceal_crops_1815','guns_squares_1815','flank_attack_1862','cav_reserve_1815']
 
 # ---------------------------------------------------------------------------------------------------------------
 def background(spec,path,ppm=2.0):
