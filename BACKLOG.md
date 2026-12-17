@@ -15,11 +15,19 @@ Run the full bench at least once per batch; a change that turns a PASS into a FA
    only ~14 casualties among ~1,000 men in 15 min at ~95 m; about 300 rounds per casualty is plausible, so the fault is
    the RATE of fire (~0.3 rounds a man a minute). Find sourced 1860s battle rates (Hess, Griffith: rounds carried and
    expended per engagement) and refit; firefight_1862 shows the same low losses. Then recheck the wall ratio.
-2. lane_misread: neighbour regiment following the misread (1/3, need 60%) - check after the psychology changes.
+2. lane_misread: works as designed but is a coin toss - the neighbour asks (ask_p 0.85) and takes the answer to mean
+   everyone (scope_error_p 0.8): ~0.68 a run, so 3 seeds pass only ~3 times in 4 (2026-12-17: seed 0 whole brigade
+   went back, seed 1 the 5th asked and held). Options: run this scene with 10 seeds, or find a source for how often
+   such confusion spread. Also check the 6th is still 'beside' the 5th when it looks (|dv.h|<=60 m).
 3. Officer exposure: firefight_1815 ratio 0/3 (1.4-2.0, target 0.6-1.4), firefight_1862 2/3, artillery_open 1/3
    (officers 33% down vs men 17%). Tried 2026-12-17: lowering 1815 skirmishers' aim at officers (AIM_CONSP_SKIRM 0.08)
    changed nothing - the ratios were identical, so the officers' extra exposure comes from somewhere else (where they
    stand - in front or behind the line, standing while men kneel/lie - or near-miss accounting). Find it before fitting.
+   Found 2026-12-17: company officers stand in the FRONT rank (1815 drill: captain and lieutenant), and front-rank men
+   are ~3x as exposed as rear-rank men (firefight_1815: 0.126 vs 0.043), so officers ~ front rank ~2x the average man.
+   Open question: is a rear rank really screened 3:1 by the front rank against unaimed musketry? Needs a source (rank
+   losses in a line). Also the check's source (Waterloo campaign officers 54.8% vs men 53.1%) covers three days of all
+   causes, mostly artillery - not a pure musketry firefight; consider moving the check to a mixed-fire scene.
 4. reverse_slope_1815: 2/3 (need 70%).
 5. Cavalry second line in reserve (Napoleonic doctrine); countercharge of blown cavalry by fresh horse (Waterloo,
    Union Brigade) - needs cavalry-vs-cavalry melee.
