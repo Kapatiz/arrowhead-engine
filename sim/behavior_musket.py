@@ -580,6 +580,20 @@ class Behavior:
                     if not any(np.hypot(*(c['pos']-un.mem['c']))<500 for c in known(un,T,30.0,arm='cavalry').values()):
                         W.post[un.men]=PRONE
             W.post[W.skirm&up]=KNEEL
+            # men holding a wall or bank crouch behind it and rise only to fire: Cobb's Georgians in the sunken road
+            # 'crouched ... their ranks hidden by the retaining wall' (NPS Civil War Series, Fredericksburg); a man is
+            # exposed for a few seconds after each shot (RISE_S, ASSUMED)
+            if not hasattr(W,'rise'): W.rise=np.zeros(W.N,bool)
+            W.rise[:]=False
+            hold=np.isin(W.reg,[u.rid for u in W.regs if u.mem.get('state') in ('HOLD','FIRE') and not u.mem.get('support')])&up&(W.post!=PRONE)
+            if hold.any():
+                hj=np.nonzero(hold)[0]; top=W.TER.front_top(pos[hj],W.slotface[hj])
+                cov=hj[top>=0.9]
+                if len(cov):
+                    W.rise[cov]=True
+                    lf=getattr(W,'last_fire_t',None)
+                    firing=(T-lf[cov])<4.0 if lf is not None else np.zeros(len(cov),bool)
+                    W.post[cov]=np.where(firing,STAND,KNEEL)
     # ------------------------------------------------------------------ movement by state
     def _move(self,W,un,m,st,mc,lost,T):
         E=self.E; mem=un.mem; pos=W.pos; DT=W.DT; sn=W.step_n; h=mem['h']; l=mem['l']
@@ -820,7 +834,8 @@ class Behavior:
             sh=sh[fire]; d_=d_[fire]; i_=i_[fire]
             if len(sh)==0: continue
             ok=np.isfinite(d_); si,ki=np.nonzero(ok); A=sh[si]; B=en[i_[si,ki]]
-            blk,trans=W.TER.los(pos[A],pos[B],self.EYE[W.post[A]],np.where(W.cond[B]>=INCAP,0.3,np.where(getattr(W,'armv',np.zeros(W.N,np.int8))[B]==1,2.2,self.TGT_H[W.post[B]])),n=20,vis_range=W.ENV.vis_range)
+            eyeA=np.where(getattr(W,'rise',np.zeros(W.N,bool))[A],self.EYE[STAND],self.EYE[W.post[A]])   # he rises to fire
+            blk,trans=W.TER.los(pos[A],pos[B],eyeA,np.where(W.cond[B]>=INCAP,0.3,np.where(getattr(W,'armv',np.zeros(W.N,np.int8))[B]==1,2.2,self.TGT_H[W.post[B]])),n=20,vis_range=W.ENV.vis_range)
             vis=np.zeros_like(d_); vis[si,ki]=np.where(blk,0,trans*W.ENV.sight_transmission(pos[A],pos[B]))
             # a man who has just fired marks himself with his smoke: crops or a hedge no longer hide him (smoke "advertised"
             # a position - secondary sources; floor and time ASSUMED)
