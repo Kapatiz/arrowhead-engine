@@ -7,8 +7,10 @@ Never touch the audio engine (battle-audio.js, drums, narration): write an "AUDI
 Run the full bench at least once per batch; a change that turns a PASS into a FAIL is fixed or reverted.
 
 ## Open (top first)
-1. assault_wall_1862: defenders behind the wall do not lose far less than attackers (0/3). Fire at the wall is weak
-   on both sides (~1% each in 900 s) - check hit rates at 130 m vs Hess/Griffith, and cover vs attackers in the open.
+1. assault_wall_1862: defenders behind the wall do not lose far less than attackers (0/3). Diagnosis 2026-12-17:
+   only ~14 casualties among ~1,000 men in 15 min at ~95 m; about 300 rounds per casualty is plausible, so the fault is
+   the RATE of fire (~0.3 rounds a man a minute). Find sourced 1860s battle rates (Hess, Griffith: rounds carried and
+   expended per engagement) and refit; firefight_1862 shows the same low losses. Then recheck the wall ratio.
 2. lane_misread: neighbour regiment following the misread (1/3, need 60%) - check after the psychology changes.
 3. Officer exposure: firefight_1815 ratio 0/3, firefight_1862 2/3 - refit after colours/roles/psychology.
 4. reverse_slope_1815: 2/3 (need 70%).
