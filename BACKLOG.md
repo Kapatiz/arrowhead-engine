@@ -32,7 +32,7 @@ Run the full bench at least once per batch; a change that turns a PASS into a FA
 5. Cavalry second line in reserve (Napoleonic doctrine); countercharge of blown cavalry by fresh horse (Waterloo,
    Union Brigade) - needs cavalry-vs-cavalry melee.
 6. Defensive skirmish screen on HOLD (segment) positions, not only waiting lines.
-7. Wounded who stay in the ranks with slight wounds (find a source for how many).
+7. (DONE 2026-12-17) Slightly wounded steady men stay in the ranks (~1 in 10 walking wounded; anchor: 13th NC, 15 of 150 back within two days - forum source, weak). Firefights unchanged on the bench (t20).
 8. Fatigue over hours: units "fought out" late in a battle (find sources).
 9. Rerun and render demo GIFs: demo_roles, demo_cover_wall, demo_cover_crops, demo_guns_squares.
 10. Quatre Bras battle file (parked), Bloody Lane fixes (parked), WWII tables.

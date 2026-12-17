@@ -1042,6 +1042,15 @@ class Behavior:
                 if kind!='ko': bf=W.wounds.bleed_factor(rec)
             W.health[j]=min(W.health[j],rng.uniform(*WD[kind]['health'])); W.bleed[j]=max(W.bleed[j],rng.uniform(*WD[kind]['bleed'])*bf)
             W.on_casualty(j,{'incap':'incapacitated','ko':'stunned','walking':'wounded'}[kind])
+            # a slight wound - a graze of the scalp or a flesh wound of the hand or arm - and a steady man stays in the
+            # ranks: 15 of the 150 men of the 13th North Carolina knocked out on 1 July were back by 3 July (civilwartalk,
+            # 'Walking wounded at Gettysburg'). Share ASSUMED so that about a tenth of walking wounded fight on.
+            if kind=='walking' and getattr(W,'wounds',None) is not None:
+                from battlesim.sim.wounds import P_IDX,F_FRACT
+                slight=W.wounds.last[j] in (P_IDX['skull'],P_IDX['hand'],P_IDX['forearm'],P_IDX['upper arm'],P_IDX['shoulder'],P_IDX['face']) and not (W.wounds.flags[j]&F_FRACT)
+                if slight and W.morale[j]>0.6 and rng.random()<0.25:
+                    W.cond[j]=FIT; W.bleed[j]=0.0; W.health[j]=max(W.health[j],0.7)
+                    W.on_casualty(j,'recovered','unknown',-1)
         if W.reg[j]>=0:
             nb=np.nonzero((W.reg==W.reg[j])&up)[0]; nb=nb[np.hypot(*(pos[nb]-pos[j]).T)<6]
             W.human.comrade_hit(W,nb[nb!=j])
