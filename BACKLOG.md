@@ -1,0 +1,28 @@
+# Standing improvement backlog (auto-jobs)
+
+Rule: whenever a task is finished and nothing new has been asked, take the top open item, do it, test it on the
+bench (`python3 -m battlesim.bench.run_bench <tag> 3 [scenes]` from /home/claude), and tick it off here with the
+date and the result. Every change needs a source (SOURCED / DERIVED / ASSUMED labels, links in research/*.md).
+Never touch the audio engine (battle-audio.js, drums, narration): write an "AUDIO:" note instead.
+Run the full bench at least once per batch; a change that turns a PASS into a FAIL is fixed or reverted.
+
+## Open (top first)
+1. assault_wall_1862: defenders behind the wall do not lose far less than attackers (0/3). Fire at the wall is weak
+   on both sides (~1% each in 900 s) - check hit rates at 130 m vs Hess/Griffith, and cover vs attackers in the open.
+2. lane_misread: neighbour regiment following the misread (1/3, need 60%) - check after the psychology changes.
+3. Officer exposure: firefight_1815 ratio 0/3, firefight_1862 2/3 - refit after colours/roles/psychology.
+4. reverse_slope_1815: 2/3 (need 70%).
+5. Cavalry second line in reserve (Napoleonic doctrine); countercharge of blown cavalry by fresh horse (Waterloo,
+   Union Brigade) - needs cavalry-vs-cavalry melee.
+6. Defensive skirmish screen on HOLD (segment) positions, not only waiting lines.
+7. Wounded who stay in the ranks with slight wounds (find a source for how many).
+8. Fatigue over hours: units "fought out" late in a battle (find sources).
+9. Rerun and render demo GIFs: demo_roles, demo_cover_wall, demo_cover_crops, demo_guns_squares.
+10. Quatre Bras battle file (parked), Bloody Lane fixes (parked), WWII tables.
+
+## Done
+- 2026-12-17 Tactics: volley-and-charge, attack in column, bayonet decision and pursuit, cover on the approach,
+  artillery doctrine and battle effectiveness, gunners into squares (guns_squares_1815 3/3), flank attack scene (2/3, 2/3).
+- 2026-12-17 Psychology: fear by direction of fire, enemy on the flank, waiting vs firing, artillery near misses, surprise.
+- 2026-12-17 Wounds in the statistics (sim/wounds.py, export/STATS.md).
+- 2026-12-17 Prisoners only when the chargers reach a man (column_vs_line lost 78% as prisoners before).

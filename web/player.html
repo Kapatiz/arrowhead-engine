@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arrowhead Protocol: battle player</title>
+<meta name="claude:search" content="A replay of a simulated historical battle drawn as thousands of small triangles on a terrain map, with guns, limbers and horse teams, a clock, battle phase, captions, playback speed and camera controls. Press Start; sound comes from the audio engine battle-audio.js, driven from the replay.">
+<link rel="icon" href="data:,">
+<script src="battle-audio.js"></script>
+<style>
+  html,body{margin:0;height:100%;background:#1b1d1f;color:#e8e6e1;font:14px/1.35 system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}
+  #view{position:fixed;inset:0;display:block;cursor:grab}
+  #hud{position:fixed;left:14px;top:10px;pointer-events:none;text-shadow:0 1px 3px #000}
+  #clock{font-size:26px;font-weight:700;letter-spacing:.02em}
+  #phase{font-size:12px;text-transform:uppercase;letter-spacing:.12em;opacity:.8}
+  #caption{position:fixed;left:14px;bottom:56px;right:14px;font-weight:600;text-shadow:0 1px 3px #000;pointer-events:none}
+  #bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;align-items:center;padding:10px 14px;background:rgba(20,21,23,.82)}
+  #bar button,#bar select{background:#2c2f33;color:#e8e6e1;border:1px solid #444;border-radius:6px;padding:5px 10px;font:inherit;cursor:pointer}
+  #scrub{flex:1}
+  #snd{font-size:12px;opacity:.75;white-space:nowrap}
+  #start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(15,16,18,.86);z-index:5}
+  #start button{font-size:20px;padding:14px 34px;border-radius:10px;border:1px solid #777;background:#2f3a4d;color:#fff;cursor:pointer}
+  #start .sub{margin-top:12px;opacity:.7;text-align:center}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud"><div id="clock">--:--</div><div id="phase"></div></div>
+<div id="caption"></div>
+<div id="bar">
+  <button id="play">Pause</button>
+  <input id="scrub" type="range" min="0" max="1000" value="0">
+  <select id="speed"><option value="1" selected>1x real time</option><option value="2">2x</option><option value="5">5x</option><option value="20">20x</option></select>
+  <select id="camMode"><option value="auto" selected>Camera: follow script</option><option value="free">Camera: free (drag / wheel)</option></select>
+  <button id="rec">Record video</button>
+  <span id="snd"></span>
+</div>
+<div id="start"><div><button id="startBtn" disabled>Start</button><div class="sub" id="loading">loading battle data...</div></div></div>
+
+<script>
+/* =====================================================================================================
+   Sound: battle-audio.js (the audio chat's engine, pasted in unchanged as the first script) is called at the
+   moment things happen in the replay - see the audio hand-off v6. Nothing here makes sound itself.
+   Positions passed to the engine are metres with the map's top-left corner at (0, 0), x east, y south.
+   ===================================================================================================== */
+const audio = (typeof BattleAudio !== 'undefined') ? new BattleAudio() : null;
+const BATTLE = window.BATTLE = {};
+const SIDE=[[63,90,134],[162,60,45]], FALLEN=[18,18,18], HORSE='rgb(107,79,54)', DEAD_HORSE='rgb(43,36,28)';
+const shade=(c,h)=>`rgb(${c.map((v,i)=>Math.round(v*h+FALLEN[i]*(1-h)))})`;
+const COL={fit:SIDE.map(c=>`rgb(${c})`), hurt:SIDE.map(c=>Array.from({length:10},(_,b)=>shade(c,(b+.5)/10))), dead:`rgb(${FALLEN})`};
+const UNIT_LEN=1.1, TRI_PX=9, DOT_PX=5;
+const TRI=[[12.5,0],[-9.5,-10],[-4.5,0],[-9.5,10]].map(p=>[p[0]/22,p[1]/22]);
+const cv=document.getElementById('view'), ctx=cv.getContext('2d');
+let VW=0,VH=0,DPR=1;
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);VW=innerWidth;VH=innerHeight;cv.width=VW*DPR;cv.height=VH*DPR;cv.style.width=VW+'px';cv.style.height=VH+'px'}
+addEventListener('resize',resize); resize();
+
+let meta,F,N,R,G,V,E,T,X,Y,FA,ST,PO,HP,RS,side,role,reg,sub,mounted0,unhT,evT,evX,evY,evD,evH,evK,evR,evS,evG;
+let GX,GY,GF,GK,gside,VX,VY,VF,VHh,vkind,vside,vpairs,bg,caps=[],SCENE=null,OX=0,OY=0;
+async function load(){
+  meta=await (await fetch('meta.json')).json();
+  const b64=await (await fetch('data.b64.txt')).text(); const bin=atob(b64.trim()); const gzb=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) gzb[i]=bin.charCodeAt(i);
+  let buf; try{ buf=await new Response(new Blob([gzb.buffer]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() }catch(e){ buf=gzb.buffer }
+  F=meta.frames; N=meta.men; R=meta.regiments.length; G=meta.guns; V=meta.vehicles; E=meta.events; let o=0;
+  const take=(C,n)=>{const a=new C(buf.slice(o,o+n*C.BYTES_PER_ELEMENT)); o+=n*C.BYTES_PER_ELEMENT; return a};
+  const XYC=meta.xy_bytes===4?Int32Array:Int16Array;
+  T=take(Float32Array,F); X=take(XYC,F*N); Y=take(XYC,F*N); FA=take(Int8Array,F*N); ST=take(Int8Array,F*N); PO=take(Int8Array,F*N); HP=take(Uint8Array,F*N);
+  RS=take(Int8Array,F*R); side=take(Int8Array,N); role=take(Int8Array,N); reg=take(Int16Array,N); sub=take(Int8Array,N); mounted0=take(Uint8Array,N); unhT=take(Float32Array,N);
+  evT=take(Float32Array,E); evX=take(Int32Array,E); evY=take(Int32Array,E); evD=take(Int8Array,E); evH=take(Uint8Array,E); evK=take(Uint8Array,E);
+  evR=take(Int16Array,E); evS=take(Uint8Array,E); evG=take(Int32Array,E);
+  if(G){ GX=take(Int32Array,F*G); GY=take(Int32Array,F*G); GF=take(Int8Array,F*G); GK=take(Int8Array,F*G); gside=take(Int8Array,G) }
+  if(V){ VX=take(Int32Array,F*V); VY=take(Int32Array,F*V); VF=take(Int8Array,F*V); VHh=take(Int8Array,F*V); vkind=take(Int8Array,V); vside=take(Int8Array,V); vpairs=take(Int8Array,V) }
+  bg=new Image(); bg.src='bg.jpg'; await bg.decode();
+  caps=meta.captions||[]; [OX,OY]=meta.origin;
+  // the audio SCENE (built by export/web.py): heightmap decoded to metres
+  SCENE=JSON.parse(JSON.stringify(meta.scene)); const hm=SCENE.terrain.heightmap; const raw=Uint8Array.from(atob(hm.data_b64),c=>c.charCodeAt(0));
+  const h16=new Int16Array(raw.buffer); const data=new Array(h16.length); for(let i=0;i<h16.length;i++) data[i]=h16[i]*hm.data_scale;
+  SCENE.terrain={base:0,x0:hm.x0,y0:hm.y0,cell:hm.cell,cols:hm.cols,rows:hm.rows,data};
+  // volley groups: the shots of each
+  groups=meta.volleys.map(g=>({t:g.t,rag:g.rag,idx:[],done:false}));
+  for(let i=0;i<E;i++) if(evG[i]>=0) groups[evG[i]].idx.push(i);
+  Object.assign(BATTLE,{meta,scene:SCENE,men:{side,role,reg,sub},positions:()=>({x:curX,y:curY})});
+  curX=new Float32Array(N); curY=new Float32Array(N); curF=new Float32Array(N); curVX=new Float32Array(N); curVY=new Float32Array(N); curOK=new Uint8Array(N);
+  simT=T[0]; document.getElementById('loading').textContent=`${meta.battle}, ${fmt(T[0])} to ${fmt(T[F-1])}`+(audio?'':' - no battle-audio.js found: silent');
+  document.getElementById('snd').textContent=audio?'sound: battle-audio.js':'sound: off (battle-audio.js missing)';
+  ready=true; document.getElementById('startBtn').disabled=false;
+}
+let ready=false,curX,curY,curF,curVX,curVY,curOK,simT=0,playing=false,speed=1,lastWall=0,evIdx=0,phaseNow='',groups=[],row=0;
+const fmt=t=>{const m=Math.floor((meta.t0_clock_s+t)/60);return `${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`};
+
+/* ---------------- camera */
+const cam={x:0,y:0,ppm:1,mode:'auto'};
+function camAt(t){const K=meta.camera;
+  for(let i=0;i<K.length-1;i++){const a=K[i],b=K[i+1]; if(t<=b.t){let u=Math.max(0,(t-a.t)/(b.t-a.t)); u=u*u*(3-2*u);
+    return {x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u,w:a.view_m+(b.view_m-a.view_m)*u}}}
+  const k=K[K.length-1]; return {x:k.x,y:k.y,w:k.view_m}}
+let drag=null;
+cv.addEventListener('pointerdown',e=>{if(cam.mode!=='free')return;drag={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;cam.x=drag.cx-(e.clientX-drag.x)/cam.ppm;cam.y=drag.cy-(e.clientY-drag.y)/cam.ppm});
+cv.addEventListener('pointerup',()=>drag=null);
+cv.addEventListener('wheel',e=>{if(cam.mode!=='free')return;e.preventDefault();cam.ppm=Math.min(40,Math.max(0.3,cam.ppm*Math.exp(-e.deltaY*0.0015)))},{passive:false});
+
+/* ---------------- frames */
+function frameIndex(t){let lo=0,hi=F-1;while(lo<hi-1){const m=(lo+hi)>>1;if(T[m]<=t)lo=m;else hi=m}return lo}
+let fi=0,fj=0,fu=0;
+function interp(t){
+  const i=frameIndex(t), j=Math.min(F-1,i+1), u=j>i?Math.min(1,Math.max(0,(t-T[i])/(T[j]-T[i]))):0, a=i*N, b=j*N, dt=j>i?T[j]-T[i]:1;
+  fi=i; fj=j; fu=u;
+  for(let k=0;k<N;k++){
+    const xa=X[a+k]/10, xb=X[b+k]/10, ya=Y[a+k]/10, yb=Y[b+k]/10;
+    curX[k]=xa+(xb-xa)*u; curY[k]=ya+(yb-ya)*u; curVX[k]=(xb-xa)/dt; curVY[k]=(yb-ya)/dt;
+    const fa=FA[a+k]/127*Math.PI, fb=FA[b+k]/127*Math.PI, d=((fb-fa+3*Math.PI)%(2*Math.PI))-Math.PI; curF[k]=fa+d*u;
+    const st=ST[(u<.5?a:b)+k]; curOK[k]=(st>=8&&(st&7)<=1)?((st&7)===0?2:1):0;     // 2 fit, 1 walking wounded, 0 down or dead
+  }
+  return u<.5?a:b;
+}
+function phaseAt(t){for(const p of meta.phases) if(t>=p.t0&&t<=p.t1+0.001) return p; return null}
+const mountedNow=k=>mounted0[k]&&!(simT>=unhT[k]);
+
+/* ---------------- footsteps: one engine formation per regiment (8+ men), walkers for single men near the camera */
+const forms=[]; const walkers=new Map(); let walkT=0;
+const PACE={ADV:'quick',CHARGE:'double',RETIRE:'quick',GIVE:'ordinary',ROUT:'route'};
+function regState(r){const k=RS[(fu<.5?fi:fj)*R+r]; return k>=0?meta.states[k]:'WAIT'}
+function buildForms(){
+  if(!audio) return;
+  for(let r=0;r<R;r++){
+    const g=meta.regiments[r]; if(g.arm==='artillery') continue;
+    const idx=[]; for(let k=0;k<N;k++) if(reg[k]===r&&role[k]===0&&curOK[k]===2) idx.push(k);
+    if(idx.length<8) continue;
+    const units=idx.map(k=>({x:curX[k]-OX,y:curY[k]-OY,dir:curF[k]}));
+    const cavalry=g.arm==='cavalry';
+    const f={r,idx,units,cavalry,pace:null};
+    f.audio=cavalry?audio.troops(units,{kind:'cavalry',gait:'walk'}):audio.troops(units,{drill:g.drill,pace:'quick'});
+    forms.push(f);
+  }
+}
+function updateForms(){
+  for(let n=forms.length-1;n>=0;n--){
+    const f=forms[n];
+    for(let q=f.idx.length-1;q>=0;q--){                       // the fallen leave the formation
+      const k=f.idx[q]; if(curOK[k]!==2||(f.cavalry&&!mountedNow(k))){ f.idx.splice(q,1); f.units.splice(q,1) }
+    }
+    if(f.idx.length<8){ f.audio.stop(); forms.splice(n,1); continue }
+    let sp=0;
+    for(let q=0;q<f.idx.length;q++){ const k=f.idx[q], u=f.units[q]; u.x=curX[k]-OX; u.y=curY[k]-OY; u.dir=curF[k]; if(q%7===0) sp+=Math.hypot(curVX[k],curVY[k]) }
+    sp/=Math.ceil(f.idx.length/7);
+    const st=regState(f.r);
+    if(f.cavalry){
+      const gait=sp<0.3?'halt':sp<2.7?'walk':(st==='CHARGE'&&sp>5)?'gallop':sp<5.2?'trot':sp<8?'canter':'gallop';
+      if(gait!==f.pace){ f.pace=gait; f.audio.setGait(gait) }
+    } else {
+      const pace=sp<0.25?'halt':(PACE[st]||'ordinary');
+      if(pace!==f.pace){ f.pace=pace; f.audio.setPace(pace) }
+    }
+  }
+}
+function updateWalkers(now){
+  if(!audio||now-walkT<500) return; walkT=now;
+  const inForm=new Uint8Array(N); for(const f of forms) for(const k of f.idx) inForm[k]=1;
+  const half=VW/cam.ppm/2, cand=[];
+  for(let k=0;k<N;k++){
+    if(inForm[k]||!curOK[k]) continue;
+    const dx=curX[k]-cam.x, dy=curY[k]-cam.y; if(Math.abs(dx)>half||Math.abs(dy)>half) continue;
+    if(Math.hypot(curVX[k],curVY[k])<0.3) continue;
+    cand.push([dx*dx+dy*dy,k]);
+  }
+  cand.sort((a,b)=>a[0]-b[0]); const keep=new Set(cand.slice(0,20).map(c=>c[1]));
+  for(const [k,w] of walkers) if(!keep.has(k)){ w.stop(); walkers.delete(k) }
+  for(const k of keep) if(!walkers.has(k)) walkers.set(k,audio.walker(mountedNow(k)||role[k]===8?{kind:'horse'}:{kind:'human'}));
+}
+function moveWalkers(){ for(const [k,w] of walkers){ if(!curOK[k]){ w.stop(); walkers.delete(k); continue } w.move(curX[k]-OX,curY[k]-OY) } }
+
+/* ---------------- sounds, at the moment they happen in the replay */
+const flashes=[];
+function fire(i){
+  const kind=meta.sound_types[evK[i]], x=evX[i]/10-OX, y=evY[i]/10-OY, dir=evD[i]===-128?undefined:evD[i]/127*Math.PI;
+  if(kind==='musket'||kind==='rifle'){
+    flashes.push(evX[i]/10,evY[i]/10,simT,0);
+    if(!audio) return;
+    const g=evG[i];
+    if(g>=0){ const G_=groups[g]; if(G_.done) return; G_.done=true;
+      audio.volley(G_.idx.map(j=>({x:evX[j]/10-OX,y:evY[j]/10-OY,dir:evD[j]===-128?0:evD[j]/127*Math.PI,muzzle:evH[j]===255?1.5:evH[j]/10})),'musket',G_.rag); return }
+    audio.play('musket',x,y,{facing:dir,sourceHeight:evH[i]===255?1.5:evH[i]/10}); return;    // rifle-muskets are black-powder muzzle-loaders too
+  }
+  if(kind==='cannon'){ flashes.push(evX[i]/10,evY[i]/10,simT,1); if(audio) audio.play('cannon',x,y,{facing:dir}); return }
+  if(!audio) return;
+  if(kind==='shell'){ audio.shell(x,y); return }
+  if(kind==='explosion'||kind==='debris'||kind==='impact'||kind==='ricochet'||kind==='clash'){ audio.play(kind,x,y); return }
+  if(kind==='shout'){
+    const what=meta.shouts[evS[i]]||'battle_cry', r=evR[i], men=[];
+    for(let k=0;k<N&&men.length<200;k++){ if(curOK[k]!==2) continue; if(r>=0?reg[k]!==r:Math.hypot(curX[k]-OX-x,curY[k]-OY-y)>40) continue; men.push({x:curX[k]-OX,y:curY[k]-OY,dir:curF[k]}) }
+    if(men.length) audio.crowd(men,what); return;
+  }
+  if(kind==='bugle'){ const name=meta.sound_names[evS[i]]; if(audio.bugleCalls().includes(name)) audio.bugle(name,x,y,{facing:dir}); return }
+  // 'drum': a drummer's call from his place (French pas de charge) - the engine has no positional drum call yet
+}
+const DRUM={advance:'advance',march:'march',tension:'tension',charge:'charge'};
+
+/* ---------------- drawing */
+function ell(x,y,a,L,W_){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(L/2,W_/2);ctx.moveTo(1,0);ctx.arc(0,0,1,0,6.2832);ctx.restore()}
+function draw(rb){
+  ctx.setTransform(DPR,0,0,DPR,0,0); ctx.fillStyle='#c8cebe'; ctx.fillRect(0,0,VW,VH);
+  const s=cam.ppm, ox=VW/2-cam.x*s, oy=VH/2-cam.y*s;
+  ctx.setTransform(DPR*s,0,0,DPR*s,DPR*ox,DPR*oy);
+  const wn=meta.window; ctx.imageSmoothingEnabled=true; ctx.drawImage(bg,wn[0],wn[1],bg.width/meta.bg_ppm,bg.height/meta.bg_ppm);
+  const x0=cam.x-VW/2/s-5,x1=cam.x+VW/2/s+5,y0=cam.y-VH/2/s-5,y1=cam.y+VH/2/s+5;
+  // horses killed so far
+  ctx.fillStyle=DEAD_HORSE; ctx.beginPath(); for(const [t,x,y,a] of meta.dead_horses) if(t<=simT&&x>x0&&x<x1&&y>y0&&y<y1) ell(x,y,a+0.6,2.2,0.62); ctx.fill();
+  const L=UNIT_LEN*s, ta=Math.min(1,Math.max(0,(L-DOT_PX)/(TRI_PX-DOT_PX))), r=Math.max(1.15,0.32*L)/s;
+  const groups_=[['dead',null,0]]; for(let b=0;b<10;b++) for(const sd of [0,1]) groups_.push(['hurt',sd,b]); groups_.push(['fit',0,0],['fit',1,0]);
+  for(const [g,sd,bin] of groups_){
+    ctx.fillStyle=g==='dead'?COL.dead:g==='hurt'?COL.hurt[sd][bin]:COL.fit[sd]; ctx.beginPath();
+    for(let k=0;k<N;k++){
+      const st=ST[rb+k], alive=st>=8, c=st&7, hp=HP[rb+k], hurt=c>0||hp<251;
+      if(g==='dead'){ if(alive) continue } else { if(!alive||side[k]!==sd) continue; if(g==='fit'?hurt:(!hurt||Math.min(9,Math.floor(hp/25.6))!==bin)) continue }
+      const x=curX[k],y=curY[k]; if(x<x0||x>x1||y<y0||y>y1) continue;
+      const rider=mountedNow(k)&&role[k]!==8;
+      const big=(role[k]===1||role[k]===2)?1.45:rider?1.15:(PO[rb+k]===2?0.72:PO[rb+k]===1?0.86:1), stretch=rider?2.0:1;
+      if(ta<0.5){ ctx.moveTo(x+r*big,y); ctx.arc(x,y,r*big,0,6.2832) }
+      else{ const cs=Math.cos(curF[k])*UNIT_LEN*big, sn=Math.sin(curF[k])*UNIT_LEN*big;
+        TRI.forEach((p,i)=>{const px=x+p[0]*stretch*cs-p[1]*sn, py=y+p[0]*stretch*sn+p[1]*cs; i?ctx.lineTo(px,py):ctx.moveTo(px,py)}); ctx.closePath() }
+    }
+    ctx.fill();
+  }
+  // limbers and caissons: horses in pairs ahead of the carriage, the pole between
+  const vrow=(fu<.5?fi:fj)*V, HL=meta.horse_len;
+  for(let v=0;v<V;v++){
+    const ia=fi*V+v, ib=fj*V+v, x=(VX[ia]+(VX[ib]-VX[ia])*fu)/10, y=(VY[ia]+(VY[ib]-VY[ia])*fu)/10;
+    if(x<x0-20||x>x1+20||y<y0-20||y>y1+20) continue;
+    const a=VF[vrow+v]/127*Math.PI, ux=Math.cos(a), uy=Math.sin(a), lx=-uy, ly=ux; let left=VHh[vrow+v];
+    ctx.fillStyle=HORSE; ctx.beginPath();
+    for(let p=0;p<vpairs[v];p++){ const cx=x-ux*HL*(p+0.5), cy=y-uy*HL*(p+0.5);
+      for(const sd of [1,-1]){ if(left<=0) break; ell(cx+lx*0.55*sd,cy+ly*0.55*sd,a,2.2,0.62); left-- } }
+    ctx.fill();
+    const back=HL*vpairs[v]+0.3, ln=vkind[v]===0?1.5:3.0, cx=x-ux*(back+ln/2), cy=y-uy*(back+ln/2), c=SIDE[vside[v]];
+    ctx.save(); ctx.translate(cx,cy); ctx.rotate(a); ctx.fillStyle=`rgb(${c.map(q=>Math.round(q*0.62))})`; ctx.fillRect(-ln/2,-0.95,ln,1.9);
+    ctx.strokeStyle='#141414'; ctx.lineWidth=Math.max(0.1,0.7/s); ctx.strokeRect(-ln/2,-0.95,ln,1.9);
+    ctx.beginPath(); ctx.moveTo(ln/2,0); ctx.lineTo(ln/2+back-0.3,0); ctx.lineWidth=Math.max(0.08,0.5/s); ctx.stroke(); ctx.restore();
+  }
+  // guns as rectangles
+  const grow=(fu<.5?fi:fj)*G;
+  for(let g=0;g<G;g++){
+    const ia=fi*G+g, ib=fj*G+g, x=(GX[ia]+(GX[ib]-GX[ia])*fu)/10, y=(GY[ia]+(GY[ib]-GY[ia])*fu)/10, a=GF[grow+g]/127*Math.PI, k=GK[grow+g];
+    const m=k>=2?0.45:k===1?0.75:1, c=SIDE[gside[g]];
+    ctx.save(); ctx.translate(x,y); ctx.rotate(a); ctx.fillStyle=`rgb(${c.map(q=>Math.round(q*m))})`; ctx.fillRect(-1.8,-0.8,3.6,1.6);
+    ctx.strokeStyle='#141414'; ctx.lineWidth=Math.max(0.12,0.8/s); ctx.strokeRect(-1.8,-0.8,3.6,1.6);
+    ctx.beginPath(); ctx.moveTo(1.8,0); ctx.lineTo(3.0,0); ctx.lineWidth=Math.max(0.25,1.2/s); ctx.stroke(); ctx.restore();
+  }
+  // muzzle flashes: drawn the instant the shot is fired (the engine delays the sound by the speed of sound)
+  ctx.fillStyle='rgb(255,204,77)'; ctx.beginPath();
+  for(let i=flashes.length-4;i>=0;i-=4){ if(simT-flashes[i+2]>(flashes[i+3]?0.5:0.25)||simT<flashes[i+2]){ flashes.splice(i,4); continue }
+    const rr=(flashes[i+3]?2.5:1)*Math.max(0.35,2/s); ctx.moveTo(flashes[i]+rr,flashes[i+1]); ctx.arc(flashes[i],flashes[i+1],rr,0,6.2832) }
+  ctx.fill();
+}
+
+/* ---------------- the loop */
+let lastCamSet=0;
+function tick(now){
+  requestAnimationFrame(tick);
+  if(!ready) return;
+  const dtReal=Math.min(0.1,(now-lastWall)/1000); lastWall=now;
+  const prev=simT;
+  if(playing){ simT=Math.min(T[F-1],simT+dtReal*speed); if(simT>=T[F-1]) playing=false }
+  if(cam.mode==='auto'){ const c=camAt(simT); cam.x=c.x; cam.y=c.y; cam.ppm=VW/c.w }
+  row=interp(simT);
+  if(simT>=prev){
+    while(evIdx<E&&evT[evIdx]<prev) evIdx++;
+    while(evIdx<E&&evT[evIdx]<=simT){ fire(evIdx); evIdx++ }
+  } else { evIdx=0; while(evIdx<E&&evT[evIdx]<simT) evIdx++; for(const g of groups) g.done=g.t<simT; flashes.length=0 }
+  if(audio&&started){ updateForms(); updateWalkers(now); moveWalkers() }
+  if(audio&&started) for(const w of meta.weather_changes||[]) if(w.t>prev&&w.t<=simT) audio.setWeather(w.weather);   // rain, wind as the day changes
+  const ph=phaseAt(simT);
+  if(ph&&ph.phase!==phaseNow){ phaseNow=ph.phase; if(audio&&started&&meta.drums&&DRUM[phaseNow]) audio.setDrumStyle(DRUM[phaseNow]) }
+  draw(row);
+  const viewWidth=VW/cam.ppm;
+  if(audio&&started){ audio.setListener(cam.x-OX,cam.y-OY,-Math.PI/2); audio.opts.listenerHeight=viewWidth<80?1.7:Math.min(150,viewWidth*0.13) }
+  Object.assign(BATTLE,{simTime:simT,timeScale:playing?speed:0,phase:phaseNow,camera:{x:cam.x,y:cam.y,zoomLevel:cam.ppm,viewWidthM:viewWidth}});
+  document.getElementById('clock').textContent=fmt(simT);
+  document.getElementById('phase').textContent=phaseNow;
+  document.getElementById('caption').innerHTML=caps.filter(c=>c.t<=simT&&simT-c.t<90).slice(-2).reverse().map(c=>`${fmt(c.t)}  ${c.text}`).join('<br>');
+  document.getElementById('scrub').value=Math.round(1000*(simT-T[0])/(T[F-1]-T[0]));
+}
+let started=false, recording=false;
+const startButton=document.getElementById('startBtn');
+startButton.onclick=async()=>{
+  startButton.disabled=true;
+  if(audio){ await audio.start(); audio.loadScene(SCENE); if(meta.drums) audio.startDrums({style:'advance'}) }
+  interp(simT); started=true; buildForms();
+  document.getElementById('start').style.display='none'; playing=true; lastWall=performance.now();
+};
+document.getElementById('play').onclick=e=>{ playing=!playing; e.target.textContent=playing?'Pause':'Play'; lastWall=performance.now() };
+document.getElementById('speed').onchange=e=>speed=+e.target.value;
+document.getElementById('camMode').onchange=e=>cam.mode=e.target.value;
+document.getElementById('scrub').oninput=e=>{ simT=T[0]+(T[F-1]-T[0])*e.target.value/1000 };
+document.getElementById('rec').onclick=async e=>{
+  if(!audio) return;
+  if(!recording){ audio.startRecording(cv); recording=true; e.target.textContent='Stop recording' }
+  else{ recording=false; e.target.textContent='Record video'; await audio.stopRecording(meta.battle.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.webm') }
+};
+load().catch(e=>{document.getElementById('loading').textContent='Could not load battle data: '+e});
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
