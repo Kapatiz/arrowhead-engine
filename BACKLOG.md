@@ -27,6 +27,8 @@ Run the full bench at least once per batch; a change that turns a PASS into a FA
 10. Quatre Bras battle file (parked), Bloody Lane fixes (parked), WWII tables.
 
 ## Done
+- 2026-12-17 Full bench v16: 31 PASS / 7 FAIL (v15: 27/9). Fails: officer exposure (1815 0/3, 1862 2/3, artillery_open 1/3), lane_misread neighbour 1/3 and whole brigade 0/3, cover_hold ratio 1/3 (few casualties, noisy), sync peak median 0.35 (limit).
+- 2026-12-17 Weapons: kill chance by weapon (ordnance x3, edged x0.23, BJMH); Minie bullets break more bones; sources in research/weapons_sources.md (not yet in a full bench).
 - 2026-12-17 Tactics: volley-and-charge, attack in column, bayonet decision and pursuit, cover on the approach,
   artillery doctrine and battle effectiveness, gunners into squares (guns_squares_1815 3/3), flank attack scene (2/3, 2/3).
 - 2026-12-17 Psychology: fear by direction of fire, enemy on the flank, waiting vs firing, artillery near misses, surprise.

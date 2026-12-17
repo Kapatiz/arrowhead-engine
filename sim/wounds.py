@@ -88,7 +88,11 @@ KILLS={'skull':0.62,'face':0.18,'eye':0.05,'jaw':0.18,'neck':0.50,'shoulder':0.0
        'hip':0.11,'upper arm':0.04,'elbow':0.04,'forearm':0.04,'hand':0.04,'thigh':0.05,'knee':0.05,'lower leg':0.05,'foot':0.05}
 P_FRACT={'ball':0.35,'canister':0.5,'case':0.35,'shell':0.4}       # bone broken, limb or skull hit by a missile (ASSUMED)
 P_PEN={'chest':0.44,'abdomen':0.6}                                  # wound goes into the cavity (chest DERIVED, abdomen ASSUMED)
-SHOT_LOST=0.8; SHELL_LOST=0.05                                      # limb carried away (ASSUMED)
+SHOT_LOST=0.8; SHELL_LOST=0.05
+# the conical Minie bullet usually shattered a bone it struck, where a round ball was often deflected or lodged
+# (Wikipedia 'Minie ball'; Confederate surgeon Deering Roberts via Bollet 2002, encyclopedia.com 'Battlefield Wounds').
+# Factor ASSUMED.
+MINIE_FRACT=1.4                                      # limb carried away (ASSUMED)
 
 WEAPON_OF={'musket':'ball','rifle':'ball','canister':'canister','roundshot':'roundshot','shell':'case','sabre':'sabre',
            'lance':'lance','bayonet':'bayonet','trampled':'trampled','unknown':'ball','bled':'unknown'}
@@ -141,7 +145,7 @@ class Wounds:
         else:
             if part in LIMB and weapon=='roundshot' and rng.random()<SHOT_LOST: fl|=F_LOST
             elif part in LIMB and weapon=='case' and cause=='shell' and rng.random()<SHELL_LOST: fl|=F_LOST
-            elif (part in LIMB or part=='skull') and rng.random()<P_FRACT.get(weapon,0.0): fl|=F_FRACT
+            elif (part in LIMB or part=='skull') and rng.random()<P_FRACT.get(weapon,0.0)*(MINIE_FRACT if (weapon=='ball' and self.era=='musket_1860s') else 1.0): fl|=F_FRACT
             if part in P_PEN and weapon not in ('sabre','trampled'):
                 if sev=='killed' or rng.random()<P_PEN[part]: fl|=F_PEN
         rec=dict(part=part,side=side,weapon=weapon,sev=sev,flags=fl)

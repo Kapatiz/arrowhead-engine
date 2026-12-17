@@ -1023,6 +1023,12 @@ class Behavior:
         if getattr(W,'roles',None) is not None and W.roles.horse_hit(j,T): return      # the ball struck his horse
         up=W.alive&(W.cond<=WALKW)
         r_=rng.random()
+        # how often a hit kills depends on what struck: per wound, ordnance about three times as lethal as firearms,
+        # edged weapons a little under a quarter (BJMH 'Wounds and weapons in the Napoleonic War', French officers 1808-14);
+        # sabre cuts, even to the head, usually healed (Larrey, via hroarr 'Wounds caused by the saber'). The other
+        # outcomes keep their proportions.
+        lm={'roundshot':3.0,'shell':3.0,'canister':3.0,'sabre':0.23,'lance':0.23,'bayonet':0.23}.get(W.cause[0],1.0)
+        pk=min(0.75,hs['killed']*lm); r_=hs['killed']+(r_-pk)*(1-hs['killed'])/(1-pk) if r_>=pk else r_*hs['killed']/max(pk,1e-9)
         if W.cond[j]!=FIT or r_<hs['killed']:
             W.alive[j]=False; W.dead_t[j]=T; W.health[j]=0; W.bleed[j]=0; W.on_casualty(j,'killed')
         else:
