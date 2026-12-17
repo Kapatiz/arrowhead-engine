@@ -10,7 +10,7 @@ Run the full bench at least once per batch; a change that turns a PASS into a FA
 0. Individual weapons and what they did to soldiers (asked 2026-12-17): per weapon of each era - musket, rifle-musket,
    rifle, carbine, pistol, sabre, lance, bayonet, roundshot, canister, case, shell - research wound effects, ranges,
    fear caused, misfires/fouling, and check sim/wounds.py, eras/weapons_*.py against them.
-0b. Dust (added 2026-12-17, rates ASSUMED): check against sources for dust clouds of cavalry and artillery; tune.
+0b. (CHECKED 2026-12-17) Dust: only qualitative sources found (research/dust_sources.md) - behaviour matches them (dry roads, columns traced at a distance, rain lays it, cavalry clouds); all amounts stay ASSUMED until a measurement is found.
 1. (DONE 2026-12-17: men behind walls crouch and rise to fire, assault_wall 3/3) assault_wall_1862: defenders behind the wall do not lose far less than attackers (0/3). Diagnosis 2026-12-17:
    only ~14 casualties among ~1,000 men in 15 min at ~95 m; about 300 rounds per casualty is plausible, so the fault is
    the RATE of fire (~0.3 rounds a man a minute). Find sourced 1860s battle rates (Hess, Griffith: rounds carried and
