@@ -51,6 +51,10 @@ BATTLE_FACTOR=0.03        # PLACEHOLDER: battle stress vs target practice (to be
                           # halved from 0.06 when the line began firing standing (same rounds per casualty as before)
 CAV_TARGET=2.6            # horse and rider as a mark, relative to a standing man (PLACEHOLDER). Doubled from 1.3 when
                           # BATTLE_FACTOR was halved, so fire against horsemen stays as tuned (44th, 42nd cases)
+# skirmishers with smoothbore muskets picked out officers less than 1860s riflemen: at Waterloo officers and men went
+# down in nearly equal shares (12 British battalions 16-19 June: officers 54.8% vs men 53.1%, Wikipedia OOB). The share
+# is FITTED to that ratio on the bench (firefight_1815), not sourced as a number.
+AIM_CONSP_SKIRM=0.08
 FIRE_STANDING=True        # line infantry fired standing: the Reglement's men stand upright, platoon officer on the right
                           # flank (weaponsandwarfare, 'Infantry Tactics and Combat'); a two-rank volley needs no kneeling
                           # front rank (kneeling was the old three-rank practice). SOURCED (secondary)

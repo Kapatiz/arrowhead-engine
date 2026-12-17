@@ -853,7 +853,7 @@ class Behavior:
             if LT is not None:
                 consp=np.nonzero(W.alive&(W.cond==FIT)&(W.side!=sd)&~W.captured&((W.role==OFFICER)|(W.role==COLORS)|(W.role==RIDER)))[0]
                 if len(consp):
-                    pc=np.where(W.skirm[sh],LT['aim_conspicuous_skirm'],LT['aim_conspicuous_line'])
+                    pc=np.where(W.skirm[sh],getattr(E,'AIM_CONSP_SKIRM',LT['aim_conspicuous_skirm']),getattr(E,'AIM_CONSP_LINE',LT['aim_conspicuous_line']))
                     sel=np.nonzero(rng.random(len(sh))<pc)[0]
                     if len(sel):
                         d2,i2=cKDTree(pos[consp]).query(pos[sh[sel]],k=1,distance_upper_bound=LT['aim_conspicuous_m'])

@@ -16,7 +16,10 @@ Run the full bench at least once per batch; a change that turns a PASS into a FA
    the RATE of fire (~0.3 rounds a man a minute). Find sourced 1860s battle rates (Hess, Griffith: rounds carried and
    expended per engagement) and refit; firefight_1862 shows the same low losses. Then recheck the wall ratio.
 2. lane_misread: neighbour regiment following the misread (1/3, need 60%) - check after the psychology changes.
-3. Officer exposure: firefight_1815 ratio 0/3, firefight_1862 2/3 - refit after colours/roles/psychology.
+3. Officer exposure: firefight_1815 ratio 0/3 (1.4-2.0, target 0.6-1.4), firefight_1862 2/3, artillery_open 1/3
+   (officers 33% down vs men 17%). Tried 2026-12-17: lowering 1815 skirmishers' aim at officers (AIM_CONSP_SKIRM 0.08)
+   changed nothing - the ratios were identical, so the officers' extra exposure comes from somewhere else (where they
+   stand - in front or behind the line, standing while men kneel/lie - or near-miss accounting). Find it before fitting.
 4. reverse_slope_1815: 2/3 (need 70%).
 5. Cavalry second line in reserve (Napoleonic doctrine); countercharge of blown cavalry by fresh horse (Waterloo,
    Union Brigade) - needs cavalry-vs-cavalry melee.
