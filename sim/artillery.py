@@ -198,6 +198,9 @@ class Artillery:
         if not hasattr(W,'gun_flash'): W.gun_flash=[]
         W.gun_flash.append((T,gn['i']))                          # muzzle flash, drawn by the renderer
         W.ENV.add_smoke(np.array([gn['pos'][0]]),np.array([gn['pos'][1]]),25.0)
+        # the blast throws up dust in front of the muzzle (ASSUMED amount)
+        if hasattr(W.ENV,'add_dust'):
+            m_=gn['pos']+np.array([math.cos(gn['face']),math.sin(gn['face'])])*6.0; W.ENV.add_dust(np.array([m_[0]]),np.array([m_[1]]),6.0)
         sx,sl=G['scatter']; ll=np.array([-hh[1],hh[0]])
         aim=gn['pos']+hh*R*(1+rng.normal(0,sl))+ll*R*rng.normal(0,sx)
         alive=np.nonzero(W.alive&(W.cond<=3))[0]; tree=cKDTree(pos[alive])
@@ -219,6 +222,7 @@ class Artillery:
                     hits.append(j)
                     if len(hits)>=12 or rng.random()>SHOT_CARRY: break
             W.on_sound('debris',*aim)                                  # the ball lands and bounds on
+            if hasattr(W.ENV,'add_dust'): W.ENV.add_dust(np.array([aim[0]]),np.array([aim[1]]),3.0)   # earth thrown up where it grazes
         elif kind=='shell':
             if rng.random()<0.15: W.on_sound('debris',*aim)               # fuse failure (PLACEHOLDER)
             else:

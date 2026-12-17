@@ -89,6 +89,9 @@ class Terrain:
         if abs(wetness-self.wetness)>0.02 or abs(snow-self.snow)>0.02:
             self.wetness,self.snow=wetness,snow; self._build_luts(); self._fields={}
     # ---- lookups
+    def ground_code(self,P):
+        """ground type code under each point (SURFACES keys)"""
+        P=np.asarray(P,float).reshape(-1,2); i,j=self._ij(P[:,0],P[:,1]); return self.G[i,j].astype(int)
     def _ij(self,x,y):
         j=np.clip(((np.asarray(x)-self.x0)/self.res).astype(int),0,self.H.shape[1]-1)
         i=np.clip(((np.asarray(y)-self.y0)/self.res).astype(int),0,self.H.shape[0]-1); return i,j

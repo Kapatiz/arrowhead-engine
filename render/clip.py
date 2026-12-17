@@ -46,12 +46,13 @@ def main():
                 x=(t-a)/(b-a); e=x*x*(3-2*x); return np.array(c0)+(np.array(c1)-np.array(c0))*e, w0+(w1-w0)*e
         return np.array(K[-1][1]),K[-1][2]
     step=float(os.environ.get('EVERY','6'))
-    frames=[]; last_smoke=None; nxt=tfrom
+    frames=[]; last_smoke=None; last_dust=None; nxt=tfrom
     for f in sorted(glob.glob(os.path.join(run,'rec_*.pkl'))):
         for r in pickle.load(open(f,'rb')):
             if 'smoke' in r: last_smoke=r['smoke']
+            if 'dust' in r: last_dust=r['dust']
             if r['t']>=nxt and tfrom<=r['t']<=tto:
-                r['smoke_']=last_smoke; frames.append(r); nxt=r['t']+step
+                r['smoke_']=last_smoke; r['dust_']=last_dust; frames.append(r); nxt=r['t']+step
     print(len(frames),'frames')
     p=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','bgr24','-s',f'{GW}x{GH}','-r','10','-i','-',
         '-vf','split[a][b];[a]palettegen=max_colors=64:stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle',outp],stdin=subprocess.PIPE)
@@ -92,6 +93,11 @@ def main():
             idx=np.nonzero(vis&alive&(cond<2)&((role==1)|(role==2))&(side==sd))[0]
             style.draw(ctx,s,px,py,face,idx,style.SIDE[sd],1.0,1.45)
         surf.flush()
+        if f.get('dust_') is not None:                     # dust: a thin tan haze, under the powder smoke
+            Dg=f['dust_'].astype(np.float32)/40.0; gc=4.0; A2=s*gc; o=np.array([GW/2,GH/2])+(np.array([WIN[0]+gc/2-c[0],WIN[1]+gc/2-c[1]]))*s
+            dens=cv2.warpAffine(Dg,np.float32([[A2,0,o[0]],[0,A2,o[1]]]),(GW,GH),flags=cv2.INTER_LINEAR,borderValue=0)
+            al=np.clip(1-np.exp(-1.2*dens),0,0.6)[...,None]
+            buf[...,:3]=(buf[...,:3]*(1-al)+np.array([120,160,190],np.float32)*al).astype(np.uint8)   # BGRA buffer: tan
         if f.get('smoke_') is not None:
             Sg=f['smoke_'].astype(np.float32)/40.0; gc=4.0; A2=s*gc; o=np.array([GW/2,GH/2])+(np.array([WIN[0]+gc/2-c[0],WIN[1]+gc/2-c[1]]))*s
             dens=cv2.warpAffine(Sg,np.float32([[A2,0,o[0]],[0,A2,o[1]]]),(GW,GH),flags=cv2.INTER_LINEAR,borderValue=0)

@@ -44,6 +44,7 @@ class Environment:
         self.t0=clock(spec.get('start','00:00'))
         x0,y0,x1,y1=bounds; self.bounds=bounds; self.cell=smoke_cell
         self.smoke=np.zeros((int((y1-y0)/smoke_cell),int((x1-x0)/smoke_cell)),np.float32)
+        self.dust=np.zeros_like(self.smoke)          # dust raised by feet, hooves, wheels and gun blasts (see add_dust)
         self.wetness=float(spec.get('ground_wetness',0.0)); self.snow=float(spec.get('snow',0.0))
         self.update(0.0,0.0)
     def _interp(self,k,tl,default):
@@ -79,6 +80,17 @@ class Environment:
         w=self.wind; sm=self.smoke*math.exp(-dt*(1/18+0.02*np.linalg.norm(w)))
         sm=cv2.warpAffine(sm,np.float32([[1,0,w[0]*dt/self.cell],[0,1,w[1]*dt/self.cell]]),(sm.shape[1],sm.shape[0]),borderValue=0)
         self.smoke=cv2.GaussianBlur(sm,(0,0),0.55)
+    # ---- dust: columns on dry roads raised clouds that betrayed them at a distance ('the moving of a column far away
+    # could be traced by it' - Fourteenmile Creek marker; a rain-wet road 'prevented a column of dust from giving away
+    # the men' - Encyclopedia Virginia, 'Weather during the Civil War'). Settles faster than powder smoke; rates ASSUMED.
+    def add_dust(self,x,y,amount):
+        if self.rain>0.05 or self.wetness>0.6 or self.snow>0: amount=amount*max(0.0,1-max(self.wetness,self.rain*3))
+        x0,y0,_,_=self.bounds; j=np.clip(((x-x0)/self.cell).astype(int),0,self.dust.shape[1]-1)
+        i=np.clip(((y-y0)/self.cell).astype(int),0,self.dust.shape[0]-1); np.add.at(self.dust,(i,j),amount)
+    def step_dust(self,dt):
+        w=self.wind; d=self.dust*math.exp(-dt*(1/8+0.02*np.linalg.norm(w)))
+        d=cv2.warpAffine(d,np.float32([[1,0,w[0]*dt/self.cell],[0,1,w[1]*dt/self.cell]]),(d.shape[1],d.shape[0]),borderValue=0)
+        self.dust=cv2.GaussianBlur(d,(0,0),0.7)
     def smoke_at(self,x,y):
         x0,y0,_,_=self.bounds; j=np.clip(((x-x0)/self.cell).astype(int),0,self.smoke.shape[1]-1)
         i=np.clip(((y-y0)/self.cell).astype(int),0,self.smoke.shape[0]-1); return self.smoke[i,j]
@@ -86,4 +98,7 @@ class Environment:
         """fraction of contrast left after smoke along the sight line"""
         t=np.linspace(0.1,0.9,n); P=pa[:,None]+(pb-pa)[:,None]*t[None,:,None]
         d=np.linalg.norm(pb-pa,axis=1); s=self.smoke_at(P[...,0],P[...,1]).sum(1)*d/n
+        if hasattr(self,'dust'):
+            x0,y0,_,_=self.bounds; j=np.clip(((P[...,0]-x0)/self.cell).astype(int),0,self.dust.shape[1]-1)
+            i=np.clip(((P[...,1]-y0)/self.cell).astype(int),0,self.dust.shape[0]-1); s=s+0.6*self.dust[i,j].sum(1)*d/n   # dust hides less than smoke (ASSUMED)
         return np.exp(-0.05*s)

@@ -284,6 +284,21 @@ class World:
     # ---------------- casualty stream (for live tickers and statistics; every man who goes down, is taken or dies)
     CASUALTY_KINDS=('killed','incapacitated','stunned','wounded','captured','died_of_wounds','recovered','unhorsed','evacuated')
     CAUSES=('unknown','musket','rifle','lance','sabre','bayonet','roundshot','shell','canister','bled','trampled')
+    DUST_GROUND={0:0.3,1:0.0,2:0.05,4:0.2,6:1.0,7:0.2,8:0.02,9:0.8,10:0.2,13:0.6,15:0.9}   # by ground code (ASSUMED): roads and ploughland worst
+    def _raise_dust(self,dt):
+        """men, horses and gun teams moving on dry ground raise dust; a horse at the trot or gallop far more than a man
+        walking (rates ASSUMED; the ground's dryness from the weather: rain and wet ground lay it)"""
+        ENV=self.ENV
+        if not hasattr(ENV,'dust') or ENV.rain>0.3 or ENV.wetness>0.6: return
+        v=np.hypot(self.C.vx,self.C.vy); mv=np.nonzero(self.alive&(v>0.7))[0]
+        if len(mv)==0: return
+        g=self.TER.ground_code(self.pos[mv]) if hasattr(self.TER,'ground_code') else np.zeros(len(mv),int)
+        k=np.array([self.DUST_GROUND.get(int(c),0.1) for c in range(17)],np.float32)[np.clip(g,0,16)]
+        horse=getattr(self,'mounted',np.zeros(self.N,bool))[mv]|(self.arm[mv]==1)
+        amt=k*np.where(horse,0.06*np.minimum(v[mv],9)**1.5,0.008*v[mv])*dt
+        ok=amt>0
+        if ok.any(): ENV.add_dust(self.pos[mv[ok],0],self.pos[mv[ok],1],amt[ok])
+        ENV.step_dust(dt)
     def on_casualty(self,man,kind,cause=None,by=None):
         """ONE hook for casualties: called the moment a man is killed, wounded, stunned, captured, dies of his wounds or
         gets up again. cause/by default to what the caller set in self.cause = (cause, attacking regiment index)."""
@@ -398,6 +413,7 @@ class World:
         T=self.T; DT=self.DT; E=self.E; C=self.C
         self.ENV.update(T,DT); self.TER.apply_weather(self.ENV.wetness,self.ENV.snow)
         if self.step_n%5==0: self.ENV.step_smoke(5*DT)
+        if self.step_n%8==3: self._raise_dust(8*DT)
         self.want[:]=0; self.speed[:]=0
         # ---- historical orders from the battle file
         while self.script and self.script[0]['t']<=T:
@@ -519,6 +535,8 @@ class World:
                unh=np.nonzero(self.roles.unhorsed)[0].astype(np.int32) if getattr(self,'roles',None) is not None else np.zeros(0,np.int32))
         if (self.step_n//self.REC_EVERY)%2==0:
             sm=self.ENV.smoke; r['smoke']=np.clip(cv2.resize(sm,(sm.shape[1]//2,sm.shape[0]//2),interpolation=cv2.INTER_AREA)*40,0,255).astype(np.uint8)
+            du=getattr(self.ENV,'dust',None)
+            if du is not None: r['dust']=np.clip(cv2.resize(du,(du.shape[1]//2,du.shape[0]//2),interpolation=cv2.INTER_AREA)*40,0,255).astype(np.uint8)
         self.records.append(r); self.flash=[f for f in self.flash if T-f[0]<0.3]
         self.gun_flash=[f for f in getattr(self,'gun_flash',[]) if T-f[0]<0.6]
     # ================================================================== statistics, recorded every second of every run
