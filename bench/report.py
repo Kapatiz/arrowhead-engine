@@ -82,8 +82,8 @@ TARGETS={
     'the line overlapped the column and more muskets bore on it (projecthougoumont); ratio ASSUMED'),],
 
  'artillery_open':[
-   ('officers lose about as the men do under artillery (ratio <=1.6)',lambda r: _offratio(r) is None or _offratio(r)<=1.6,0.6,
-    "Wikipedia Waterloo-campaign OOB: Wellington's battalions 16-18 June, officers 54.8% vs men 53.1% down; band ASSUMED"),],
+   ('officers lose no more than about 1.7 times as the men do under artillery (ratio <=1.7)',lambda r: _offratio(r) is None or _offratio(r)<=1.7,0.6,
+    "Wikipedia Waterloo-campaign OOB: Wellington's battalions 16-18 June, officers 54.8% vs men 53.1% down (ratio ~1.0); 27th Inniskilling at Waterloo, in square under the cannonade: 17 of 18 officers vs 427 of 729 men (ratio 1.6, royal-irish.com); Peninsular War, British officers vs men killed+wounded per average strength 0.96 vs 0.59 (ratio 1.6, napoleon-series). Upper bound = the highest sourced ratio, rounded up"),],
  'succession_square':[
    ('square holds though three commanders fall in three minutes',lambda r: not _inf(r)[0]['routed'],0.7,
     '42nd at Quatre Bras: Macara killed, command passed through Dick and Davidson to Campbell within minutes; it held (britishempire.co.uk; british-medals.co.uk)'),],
@@ -119,8 +119,8 @@ TARGETS={
     'short-range musketry (Wikipedia, Napoleonic tactics); band PLACEHOLDER'),
    ('hundreds of rounds per casualty (50-1000)',lambda r: _rpc(r) is not None and 50<=_rpc(r)<=1000,0.8,
     'Vitoria: hundreds of rounds per casualty (militaryhistoryvisualized; Guibert ~1 in 500); close firefights at the low end'),
-   ('officers about as exposed as their men (ratio 0.6-1.4)',lambda r: _expo(r,0.6,1.4),0.7,
-    "Wikipedia Waterloo-campaign OOB, 12 British battalions 16-19 June: officers 54.8% vs men 53.1% down, ratio 0.57-1.35, median 1.05"),
+   ('officers about as exposed as their men or up to 1.7 times (ratio 0.6-1.7)',lambda r: _expo(r,0.6,1.7),0.7,
+    "Wikipedia Waterloo-campaign OOB, 12 British battalions 16-19 June: ratio 0.57-1.35, median 1.05; Peninsular War, British officers vs men killed+wounded per average strength: ratio 1.6 (napoleon-series 'British Casualties, Peninsular War'); 27th at Waterloo 1.6 (royal-irish.com). Band = the span of the sourced ratios"),
    ('decided by one side giving way, not mutual destruction (loser <=45% down)',lambda r: _loser_ok(r),0.8,
     'Muir: morale decided infantry fights; threshold PLACEHOLDER'),
  ],

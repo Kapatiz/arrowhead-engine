@@ -84,3 +84,14 @@
   missing; other ranks 3470/6540 = 53.1%; ratio 1.03 overall, median 1.05, range 0.57 (2/69th) to 1.35 (28th).
   Per unit: 28th 1.35, 32nd 1.18, 79th 1.02, 95th 1.28, 3/1st 1.14, 42nd 1.03, 2/44th 1.30, 92nd 0.98, 2/30th 0.83,
   33rd 1.06, 2/69th 0.57, 2/73rd 0.83. https://en.wikipedia.org/wiki/Order_of_Battle_at_Waterloo
+
+## Officer losses against men's (added 2026-12-18)
+- Peninsular War, British: officers killed 399 + wounded 2,208 on an average strength of 2,716; men killed 6,355 +
+  wounded 30,221 on 61,511 -> 0.96 vs 0.59 per head, ratio 1.6 (napoleon-series 'British Casualties, Peninsular War').
+- 27th (Inniskilling) at Waterloo, in square under the cannonade most of the day: 17 of 18 officers vs 427 of 729 other
+  ranks killed or wounded -> ratio 1.6 (royal-irish.com 'Casualties at Waterloo').
+- Against: 12 British battalions 16-19 June 1815 (Wikipedia OOB): ratio 0.57-1.35, median 1.05.
+- The bench bands now span the sourced ratios (0.6-1.7). The model's 1815 officers still come out above (firefight
+  1.4-2.0, artillery 1.7-2.4): two company officers in the front rank (British 1792 drill text not yet checked) and
+  officers kneeling while the men lie. Hardee/Gilham (1860s): captain front rank right, the other officers file
+  closers two paces behind the rear rank (acws.co.uk Gilham 'School of the Company').
