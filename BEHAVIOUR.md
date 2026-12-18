@@ -180,3 +180,17 @@ adds a description ("lost his right arm to a roundshot") and a projected fate fr
 - A man struck down by a cannon shot shakes the men beside him more than one hit by a ball (x1.23).
 - Bodies: a shell bursting on a man throws him a metre or so up and one to three metres away; a roundshot knocks the men
   it strikes down along its line. The web player shows the body in the air with its shadow; the GIF draws the arc.
+
+## Woods (sim/behavior_musket.py; bench wood_fight_1815)
+- A battalion whose objective lies in a wood does not stand in the open firing at the trees: it goes in, a third of
+  its men as skirmishers first, and halts where it meets the defenders among the trees (WOOD_HALT_M 40 m, ASSUMED).
+  Woods were fought for in skirmish order by small groups; Jerome's skirmishers went into the Hougoumont wood first.
+- A ball passing a man behind a wall, a bank or among the trees frightens him less than one in the open (COVER_FEAR:
+  at full cover the fright is halved, ASSUMED; target cover is listed among the variables of suppression in the 1979
+  Fire Suppression Symposium, DTIC ADA081134, without a figure). With it a battalion holding a wood holds off twice
+  its number for a first attack, as the Nassauers held the Bossu Wood for two hours.
+
+## Riders falling (sim/world.py _fall_from_horse)
+- A rider struck down, or whose horse is shot under him, keeps the horse's speed as he leaves the saddle: he falls
+  from about 1.5 m and slides and rolls along the ground until friction stops him (physics; seat height and friction
+  ASSUMED). At a gallop that is about 3 m in the air and 2-3 m along the ground; at a walk he slumps where he is.

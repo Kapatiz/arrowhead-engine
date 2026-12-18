@@ -94,7 +94,6 @@ HALT_M=80.0; HOLD_FIRE_M=90.0
 EYE=(1.6,1.1,0.4); TGT_H=(1.5,1.0,0.4); POSTURE_TARGET=(1.0,0.6,0.3)
 FEATURE_COVER=0.5
 WOOD_HALT_M=40.0           # attackers going into a wood stop where they meet the defenders among the trees (ASSUMED)
-COVER_FEAR=0.0             # untested on the full bench: 0.5 made the wood's defenders hold (wood_fight_1815); see BACKLOG
 WOOD_SKIRM_SHARE=0.3       # skirmishers first into a wood, supports behind (ASSUMED share)
 HIT_SPLIT=dict(killed=0.22,incap=0.33,ko=0.10,walking=0.35)       # PLACEHOLDER
 WOUND=dict(incap=dict(health=(0.25,0.6),bleed=(0.0,1/1500)),walking=dict(health=(0.80,0.95),bleed=(0.0,1/20000)),

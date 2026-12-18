@@ -19,6 +19,16 @@ PRIVATE,OFFICER,RIDER,COLORS,NCO=0,1,2,3,4
 MUSICIAN,MEDIC,BEARER,DRIVER,PIONEER,SIGNAL=5,6,7,8,9,10      # sim/roles.py
 STAND,KNEEL,PRONE=0,1,2
 
+def flight_frac(t,dur,ta):
+    """share of the way travelled t s into a flight: even speed for a thrown body; for a fall from a horse, even speed
+    in the air (ta s), then slowing evenly to rest by dur (sliding on the ground). Same formula in web/player.html."""
+    if t>=dur: return 1.0
+    if t<=0: return 0.0
+    if ta<=0: return t/dur
+    ts=dur-ta; tot=ta+ts/2                                     # distance in units of v: air ta, slide ts/2
+    if t<=ta: return t/tot
+    x=t-ta; return (ta+x-x*x/(2*ts))/tot
+
 class World:
     FPS=8; DT=1/8; REC_EVERY=8
     def __init__(self,spec,era,doctrine_cls,behavior_cls,seed=7):
@@ -385,6 +395,7 @@ class World:
                                 int(b),float(self.C.px[man]),float(self.C.py[man])))
         # the wound that goes with it (sim/wounds.py): one row per casualty row, -1 where it is not a wound
         if getattr(self,'wounds',None) is not None: self.wound_rows.append(self.wounds.row(int(man),kind,c))
+        if kind in ('killed','incapacitated','stunned','unhorsed'): self._fall_from_horse(int(man),kind)
     def on_sound(self,kind,x,y,dir=np.nan,h=np.nan,reg=-1,sub=''):
         """ONE hook: called whenever something makes a sound. Positions in metres (x east, y south); dir = the way the
         source faces (radians, 0 east, pi/2 south); h = height of the source above the ground (a musket's muzzle);
@@ -569,22 +580,37 @@ class World:
         if self.step_n%self.REC_EVERY==0 and self.spec.get('record',True): self.record(T)
         if self.step_n%self.STAT_EVERY==0: self.stat_frame(T)
         self.T+=DT; self.step_n+=1
+    # ================================================================== a rider falling at speed
+    SEAT_H=1.5      # m, a rider's body above the ground in the saddle (ASSUMED: horse ~1.5-1.6 m at the withers)
+    SLIDE_MU=0.6    # friction of a body sliding and rolling on grass (ASSUMED)
+    def _fall_from_horse(self,j,kind):
+        """a rider struck down, or whose horse is shot under him, keeps the horse's speed as he leaves the saddle: he
+        falls from the saddle's height and slides and rolls on along the ground until friction stops him. Projectile
+        and friction physics (DERIVED); seat height and friction ASSUMED. At a gallop of 5.6 m/s (eras CAV) this is
+        about 3 m in the air and 2-3 m along the ground; at a walk he just slumps."""
+        was=(bool(self.mounted0[j]) and kind=='unhorsed') or bool(self.mounted[j]) or int(self.arm[j])==1
+        if not was: return
+        v=np.array([float(self.C.vx[j]),float(self.C.vy[j])]); sp=float(np.hypot(*v))
+        if sp<1.5: return
+        g=9.81; ta=math.sqrt(2*self.SEAT_H/g); d_air=sp*ta; d_slide=sp*sp/(2*self.SLIDE_MU*g); ts=sp/(self.SLIDE_MU*g)
+        u=v/sp+self.rng.normal(0,0.08,2); u=u/np.hypot(*u)
+        self.throw(j,u,d_air+d_slide,0.0,z0=self.SEAT_H,dur=ta+ts,ta=ta,v0=sp)
     # ================================================================== bodies thrown by a shot or a burst
-    def throw(self,j,u,dist,apex):
+    def throw(self,j,u,dist,apex,z0=0.0,dur=None,ta=0.0,v0=0.0):
         """man j (already a casualty) is thrown dist metres along unit vector u, rising apex metres; the flight time is
         that of a body thrown to that height (2*sqrt(2h/g)), or a short tumble when there is no rise. Kept in
         self.flights (t, man, x0, y0, x1, y1, apex, duration) for the player and the renderer."""
         if not hasattr(self,'flights'): self.flights=[]; self.fly_now={}
         if j in self.fly_now: return
-        dur=2*math.sqrt(2*apex/9.81) if apex>0.05 else 0.4
+        if dur is None: dur=2*math.sqrt(2*apex/9.81) if apex>0.05 else 0.4
         x0,y0=float(self.C.px[j]),float(self.C.py[j])
         x1=float(np.clip(x0+u[0]*dist,self.bounds[0]+1,self.bounds[2]-1)); y1=float(np.clip(y0+u[1]*dist,self.bounds[1]+1,self.bounds[3]-1))
-        self.fly_now[j]=(self.T,x0,y0,x1,y1,dur); self.flights.append((self.T,int(j),x0,y0,x1,y1,float(apex),dur))
+        self.fly_now[j]=(self.T,x0,y0,x1,y1,dur,ta,v0); self.flights.append((self.T,int(j),x0,y0,x1,y1,float(apex),dur,float(z0),float(ta)))
         self.stats['thrown']=self.stats.get('thrown',0)+1
     def _flights(self,T):
         done=[]
-        for j,(t0,x0,y0,x1,y1,dur) in self.fly_now.items():
-            s=min(1.0,(T+self.DT-t0)/dur); self.C.px[j]=x0+(x1-x0)*s; self.C.py[j]=y0+(y1-y0)*s
+        for j,(t0,x0,y0,x1,y1,dur,ta,v0) in self.fly_now.items():
+            s=flight_frac(T+self.DT-t0,dur,ta); self.C.px[j]=x0+(x1-x0)*s; self.C.py[j]=y0+(y1-y0)*s
             if s>=1.0: done.append(j)
         for j in done: del self.fly_now[j]
     def _officers(self,T):

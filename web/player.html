@@ -105,6 +105,10 @@ cv.addEventListener('wheel',e=>{if(cam.mode!=='free')return;e.preventDefault();c
 
 /* ---------------- frames */
 let FLYZ=null;
+// share of the way travelled into a flight (same as flight_frac in sim/world.py): a fall from a horse goes at the horse's
+// speed in the air, then slows to rest sliding on the ground
+function flightFrac(t,dur,ta){ if(t>=dur) return 1; if(t<=0) return 0; if(ta<=0) return t/dur;
+  const ts=dur-ta, tot=ta+ts/2; if(t<=ta) return t/tot; const x=t-ta; return (ta+x-x*x/(2*ts))/tot }
 function frameIndex(t){let lo=0,hi=F-1;while(lo<hi-1){const m=(lo+hi)>>1;if(T[m]<=t)lo=m;else hi=m}return lo}
 let fi=0,fj=0,fu=0;
 function interp(t){
@@ -119,9 +123,10 @@ function interp(t){
   // bodies thrown by a burst or a shot: on the ground at the start point until the blow, in the air during the flight
   // (height z, a parabola to the apex), then where they landed - not slid across the second between two frames
   FLYZ.fill(0);
-  for(const [ft,k,x0,y0,x1,y1,apex,dur] of (meta.flights||[])){
+  for(const [ft,k,x0,y0,x1,y1,apex,dur,z0=0,ta=0] of (meta.flights||[])){
     if(t<ft-1.05||t>ft+dur+1.05) continue;
-    const s=Math.min(1,Math.max(0,(t-ft)/dur)); curX[k]=x0+(x1-x0)*s; curY[k]=y0+(y1-y0)*s; FLYZ[k]=4*apex*s*(1-s);
+    const tt=t-ft, s=flightFrac(tt,dur,ta), q=Math.min(1,Math.max(0,tt/dur)); curX[k]=x0+(x1-x0)*s; curY[k]=y0+(y1-y0)*s;
+    FLYZ[k]=z0>0 ? (tt>0&&tt<ta ? z0*(1-(tt/ta)*(tt/ta)) : 0) : 4*apex*q*(1-q);     // a rider falls from the saddle; a body thrown up
   }
   return u<.5?a:b;
 }

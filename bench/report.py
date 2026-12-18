@@ -7,6 +7,11 @@ def _cav(r): return [g for g in r['regs'] if g['arm']=='cavalry']
 def _down(g): return (g['n']-g['fit'])/max(g['n'],1)
 
 TARGETS={
+ 'wood_fight_1815':[
+   ('a battalion holding a wood is not driven out by twice its number within 15 minutes of the first shot',lambda r: _held_for(r,0,900),0.6,
+    'Bossu Wood: the Nassauers held the wood from about 14:00 until Jerome cleared it after 16:15 (napoleon-series ch. 3; Wikipedia). Hougoumont copse: lost to the first attack of a whole division (weaponsandwarfare). Window and odds ASSUMED'),
+   ('the fight among the trees is at short range (attackers\' median shot under 60 m)',lambda r: (r.get('shot_d') or [None,None])[1] is not None and r['shot_d'][1]<=60,0.6,
+    'woods were fought for in skirmish order by small groups (thenapoleonicwars.net, Waterloo and Ligny examples - weak); Jerome sent his skirmishers into the Hougoumont wood (napoleon-series). Range ASSUMED'),],
  'cover_hold_1862':[
    ('the regiment takes post along the wall in front of its line (>=70% of men in cover)',lambda r: _side(r,0).get('in_cover',0)>=0.7,0.7,
     'Fredericksburg: Confederate infantry in the sunken road behind the stone wall (NPS); Hardee: take advantage of any cover. Share ASSUMED'),
@@ -142,6 +147,10 @@ def _first_rally(r):
     return best[1] if best else -1
 def _down_side(r,sd):
     g=[x for x in r['regs'] if x['side']==sd]; return sum(x['n']-x['fit'] for x in g)/max(sum(x['n'] for x in g),1)
+def _held_for(r,sd,win):
+    if r['t_first_shot'] is None: return True
+    ends=[t for g in _inf(r) if g['side']==sd for t,s in g['states'] if s in ('ROUT','RETIRE','GIVE')]
+    return not ends or min(ends)-r['t_first_shot']>=win
 def _side(r,sd):
     g=[x for x in _inf(r) if x['side']==sd]; return g[0] if g else {}
 def _cover_ratio2(r):

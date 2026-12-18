@@ -84,8 +84,10 @@ def main():
         style.draw_all(ctx,s,px,py,face,side,alive,cond,vis&(role!=1)&(role!=2),post,f.get('hp'),armd)
         # bodies thrown by a burst since the last frame: a faint arc from where the man stood to where he fell (a GIF
         # frame spans several seconds, longer than a flight, so the path is drawn instead of the man in the air)
-        for (ft,k,x0,y0,x1,y1,apex,dur) in getattr(W,'flights',[]):
-            if apex<0.05 or not (f['t']-step<ft<=f['t']): continue
+        for fl in getattr(W,'flights',[]):
+            ft,k,x0,y0,x1,y1,apex,dur=fl[:8]; z0=fl[8] if len(fl)>8 else 0.0
+            if (apex<0.05 and z0<0.05) or not (f['t']-step<ft<=f['t']): continue
+            apex=max(apex,z0*0.5)
             ctx.set_source_rgba(0.08,0.08,0.08,0.55); ctx.set_line_width(max(0.12,0.9/s))
             ctx.move_to(x0,y0); ctx.curve_to(x0+(x1-x0)/3,y0+(y1-y0)/3-2.5*apex,x0+2*(x1-x0)/3,y0+2*(y1-y0)/3-2.5*apex,x1,y1); ctx.stroke()
         if 'vx' in f and len(f['vx']): style.draw_train(ctx,s,f['vx'],f['vy'],f['vf'],f['vk'],f['vs'],f['vh'],f['vp'])

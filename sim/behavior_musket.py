@@ -634,7 +634,7 @@ class Behavior:
                     W.skirm[un.men]=False; W.Cmd.log.append((T,f'{un.name}: skirmishers fall back on the line'))
                 # cover in its path close to the enemy draws the line: it halts there and fires from behind it
                 # (Gettysburg 1 July: the 6th Wisconsin paused at the fence along the pike and fired)
-                if not mem.get('cover_tried') and mem.get('formation')!='column' and \
+                if not mem.get('cover_tried') and not mem.get('into_wood') and mem.get('formation')!='column' and \
                    self._enemy_line_in_front(W,un,m,mem.get('halt_m',E.HALT_M)+90.0) is not None:
                     sc=self._cover_line(W,un,m,T,fwd=40.0,back=0.0)
                     # the best spot at the very edge of what it looks at means the cover itself lies a little further on:
@@ -928,6 +928,8 @@ class Behavior:
             sh=sh[kp]; tj=tj[kp]; dist=dist[kp]; vj=vj[kp]
             if len(sh)==0: continue
             W.face[sh]=np.arctan2(pos[tj,1]-pos[sh,1],pos[tj,0]-pos[sh,0]); W.ammo[sh]-=1; W.nfired[sh]+=1; W.vfired[sh]=True
+            sd_=W.stats.setdefault('shot_d',([],[]))[sd]                    # a sample of the ranges shots are fired at
+            if len(sd_)<20000: sd_.extend(np.round(dist[::5],1).tolist())
             if not hasattr(W,'last_fire_t'): W.last_fire_t=np.full(W.N,-1e9)
             W.last_fire_t[sh]=T
             for q in np.unique(W.reg[sh]): regs[q].mem['last_shot']=T; regs[q].mem.setdefault('fire_t0',T)   # engaged from the first shot
@@ -980,7 +982,7 @@ class Behavior:
                     # open: target cover is listed among the variables of suppression (Fire Suppression Symposium,
                     # DTIC ADA081134), no figure given - COVER_FEAR ASSUMED: at full cover the fright is halved
                     cfm=W.TER.cover_factor(pos[lst],np.repeat(pos[sh[k_]][None],len(lst),0),np.array(MAN_H)[W.post[lst]])
-                    cf_=getattr(E,'COVER_FEAR',0.0); dirm.append(dm_*(1-cf_+cf_*cfm))
+                    cf_=getattr(E,'COVER_FEAR',0.5); dirm.append(dm_*(1-cf_+cf_*cfm))
             if near: W.human.near_miss(W,np.concatenate(near),np.concatenate(nfl),mult=np.concatenate(dirm))
             p=np.zeros(len(sh))
             INT=W.spec.get('fire_intensity',(1.0,1.0))[sd]

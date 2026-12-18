@@ -229,8 +229,9 @@ def main():
     lp = os.path.join(run, 'log.txt')
     meta['captions'] = [dict(t=float(t), text=txt) for t, txt in (captions(lp, W._t0()) if os.path.exists(lp) else [])]
     # bodies thrown by a shell burst or knocked along by a roundshot (World.throw): t, man, x0, y0, x1, y1, apex m, duration s
-    meta['flights'] = [[round(a, 2), int(b), round(c, 2), round(d, 2), round(e, 2), round(f, 2), round(g, 2), round(h, 2)]
-                       for a, b, c, d, e, f, g, h in getattr(W, 'flights', [])]
+    # (plus z0, the height a fall starts from - a rider leaving the saddle - and ta, his time in the air)
+    meta['flights'] = [[round(fl[0], 2), int(fl[1])] + [round(float(v), 2) for v in fl[2:8]] + [round(float(fl[8]), 2) if len(fl) > 8 else 0.0,
+                       round(float(fl[9]), 3) if len(fl) > 9 else 0.0] for fl in getattr(W, 'flights', [])]
     json.dump(meta, open(os.path.join(out, 'meta.json'), 'w'))
     bg = cv2.imread(spec['map']['background']); ppm = spec['map']['bg_ppm']
     bg = cv2.resize(bg, None, fx=1.0 / ppm, fy=1.0 / ppm, interpolation=cv2.INTER_AREA)

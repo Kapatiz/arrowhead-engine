@@ -87,7 +87,9 @@ def run_one(args):
             if W.step_n%80==0:
                 a=[W.unit_centre(u) for u in W.regs if u.side==0 and W.unit_strength(u)>10]; b=[W.unit_centre(u) for u in W.regs if u.side==1 and W.unit_strength(u)>10]
                 if a and b: cen_d.append((round(W.T),float(min(np.hypot(*(p-q)) for p in a for q in b))))
-    out=dict(scene=scene_name,seed=seed,wall_s=round(time.time()-t0,1),T=round(W.T,1),shots=W.stats['shots'],hits=W.stats['hits'],
+    sdl=W.stats.get('shot_d',([],[]))
+    shot_d=[float(np.median(x)) if len(x) else None for x in sdl]
+    out=dict(scene=scene_name,seed=seed,wall_s=round(time.time()-t0,1),T=round(W.T,1),shots=W.stats['shots'],hits=W.stats['hits'],shot_d=shot_d,
              t_first_shot=t_first,dist_first_shot=dist_first,centre_dist=cen_d,ragged_m=(float(np.median(rag)) if rag else None),regs=[])
     for u in W.regs:
         m=u.men; al=W.alive[m]; cd=W.cond[m]
