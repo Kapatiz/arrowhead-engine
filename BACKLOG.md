@@ -64,7 +64,11 @@ D. (DONE 2026-12-18, bench v21 45 PASS / 5 FAIL, merged to main) Defence tactics
    Open question: is a rear rank really screened 3:1 by the front rank against unaimed musketry? Needs a source (rank
    losses in a line). Also the check's source (Waterloo campaign officers 54.8% vs men 53.1%) covers three days of all
    causes, mostly artillery - not a pure musketry firefight; consider moving the check to a mixed-fire scene.
-4. reverse_slope_1815: 2/3 (need 70%).
+4. (DONE 2026-12-18, rs3 3/3) reverse_slope_1815: the battalion went back behind the crest and lay down, then stood
+   up again once the balls stopped reaching it (posture followed live suppression only) and was seen again. Now a
+   battalion that lay down stays down while in WAIT (lying flag, and 2 minutes after the last fire). Side effect:
+   artillery_open officers/men ratio rose to 1.7-2.4 (0/3; was 0.6-1.8, 2/3) - men prone, officers kneeling. The
+   check's source is all-cause, three days (see item 3); a sourced figure for officers under a cannonade is needed.
 5. (DONE 2026-12-17) Cavalry vs cavalry, reserve countercharge of blown horse (cav_reserve_1815).
 6. (DONE 2026-12-17) Skirmish screen in front of HOLD positions.
 7. (DONE 2026-12-17) Slightly wounded steady men stay in the ranks (~1 in 10 walking wounded; anchor: 13th NC, 15 of 150 back within two days - forum source, weak). Firefights unchanged on the bench (t20).

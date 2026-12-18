@@ -415,6 +415,7 @@ class Behavior:
                 for off in np.arange(-10.0,-81.0,-5.0):
                     if seen(off)<0.2:
                         mem['shift_to']=c+h*off
+                        mem['lying']=True
                         W.Cmd.log.append((T,f'{un.name} goes back {abs(off):.0f} m out of the guns\' sight (behind the crest or into the crops) and lies down')); return
             return
         if mem.get('supp',0)>0.02:
@@ -653,10 +654,16 @@ class Behavior:
             for un in W.regs:
                 st=un.mem.get('state')
                 if st=='FIRE': W.post[un.men]=PRONE if un.mem.get('support') else (STAND if getattr(E,'FIRE_STANDING',False) else KNEEL)
-                if st=='WAIT' and un.mem.get('supp',0)>0.01 and un.mem.get('formation') not in ('square','rally') and un.mem.get('arm')!='cavalry':
-                    # standing under fire with nothing to fire at: the colonel has them lie down, unless horsemen are about
+                # standing under fire with nothing to fire at: the colonel has them lie down, unless horsemen are about.
+                # They stay down once they are: a battalion taken back behind a crest to lie down does not stand up
+                # again the moment the balls stop reaching it (Waterloo: the infantry lay on the reverse slope through
+                # the cannonade - warfarehistorynetwork; erenow). Lying on for 2 minutes after the last fire ASSUMED.
+                lie=(un.mem.get('supp',0)>0.01 or un.mem.get('lying') or T-un.mem.get('lie_t',-1e9)<120.0)
+                if st=='WAIT' and lie and un.mem.get('formation') not in ('square','rally') and un.mem.get('arm')!='cavalry':
                     if not any(np.hypot(*(c['pos']-un.mem['c']))<500 for c in known(un,T,30.0,arm='cavalry').values()):
                         W.post[un.men]=PRONE
+                        if un.mem.get('supp',0)>0.01: un.mem['lie_t']=T
+                elif st!='WAIT': un.mem.pop('lying',None)
             W.post[W.skirm&up]=KNEEL
             self._feature_facing(W)
             # men holding a wall or bank crouch behind it and rise only to fire: Cobb's Georgians in the sunken road
