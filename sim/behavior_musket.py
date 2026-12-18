@@ -592,8 +592,13 @@ class Behavior:
                     NP=getattr(E,'NATION_PRACTICE',{}).get(mem['spec'].get('nation',''),{})
                     cav_=NP.get('charge_after_volley'); after_volley=bool(cav_ and mem.get('volley_doctrine') and cav_[0]<=T-mem.get('volley_t',-1e9)<=cav_[1])
                     storm=bool(mem.get('storm'))
-                    if k.sum()>=10 and (k.sum()<1.3*len(m) or storm) and (wav or after_volley or storm):
-                        if self.ahead_y(W,un,float(np.median(y[k])))is None and (after_volley or storm or W.rng.random()<0.25*(0.5+un.traits['aggression'])):
+                    # the enemy in front has stopped firing (out of cartridges): the attackers see the fire die away
+                    # and go in (La Haye Sainte about 18:30 - erenow/Barbero, Wikipedia). 60 s ASSUMED.
+                    lf_=getattr(W,'last_fire_t',None)
+                    silent=bool(er) and lf_ is not None and all(T-float(lf_[W.regs[r].men].max())>60.0 and
+                                                               float((W.ammo[W.regs[r].men[W.fit(W.regs[r].men)]]<=0).mean() if W.fit(W.regs[r].men).any() else 1)>=0.5 for r in er)
+                    if k.sum()>=10 and (k.sum()<1.3*len(m) or storm) and (wav or after_volley or storm or silent):
+                        if self.ahead_y(W,un,float(np.median(y[k])))is None and (after_volley or storm or silent or W.rng.random()<0.25*(0.5+un.traits['aggression'])):
                             mem.update(state='CHARGE',t_state=T,charges=mem.get('charges',0)+1,charge_to=pos[en[k]].mean(0),charge_from=mem['c'].copy(),
                                        contact=None,pursuit=False); mem.pop('refuse',None)
                             W.Cmd.log.append((T,f'{un.name} charges')); W.on_sound('shout',*W.unit_centre(un),reg=un.rid,sub='charge')
@@ -1134,7 +1139,11 @@ class Behavior:
             # comes in before they are sorted out throws them out again (Hougoumont's north gate, closed by the
             # Coldstream reserve; Gemioncourt and Bossu Wood retaken). POST_DISORDER_S ASSUMED.
             fresh_post=T-e.mem.get('took_t',-1e9)<getattr(self.E,'POST_DISORDER_S',120.0)
-            if e.mem.get('cohesion_state',0)>=1 or theirs<mine-0.15 or fresh_post:
+            # men with empty pouches cannot stop a charge with fire and do not stand to meet it: La Haye Sainte's
+            # garrison, out of ammunition, was overrun (Baring: 'we will stand by you, but we must have ammunition'
+            # - his account; erenow/Barbero; Wikipedia). Share out of rounds ASSUMED.
+            dry=float((W.ammo[em]<=0).mean())>=getattr(self.E,'DRY_GIVE_SHARE',0.5)
+            if e.mem.get('cohesion_state',0)>=1 or theirs<mine-0.15 or fresh_post or dry:
                 if e.mem.get('all_round') and e.mem.get('feature') is not None:
                     mem['took_post']=(e.mem['feature'],e.mem.get('side',1.0))
                 e.mem.update(state='ROUT',t_state=T); W.morale[em]=np.minimum(W.morale[em],0.3); W.C.pinned[em]=0; W.abs_tgt[em]=np.nan

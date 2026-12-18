@@ -228,7 +228,8 @@ def scene(name,seed=0):
         # the brigade has two ammunition carts behind the post (Hougoumont's tumbril); post_noammo: none (La Haye
         # Sainte, whose rifle ammunition never came). Does the garrison get its cartridges and hold - and fall without?
         s=scene('farm_fight_1815',seed); s['name']=name
-        g=reg('g','Light battalion (farm)',400,(500,640),(0,1),'line',nation='hanoverian',colours=0,rounds=20)
+        g=reg('g','Light battalion (farm)',400,(500,640),(0,1),'line',nation='hanoverian',colours=0,rounds=12)
+        g['ammo_supply']=False                       # its own men cannot fetch more: only the brigade's carts bring any
         a1=reg('a1','French 1st battalion',550,(430,1080),(0,-1),'column',nation='french',colours=1)
         a2=reg('a2','French 2nd battalion',550,(570,1080),(0,-1),'column',nation='french',colours=0)
         s['forces']=[[dict(id='bb',name='British brigade',level='brigade',commander='Byng',hq=(500,470),children=[g])],

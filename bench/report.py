@@ -27,6 +27,14 @@ TARGETS={
     'Rorke\'s Drift: about 18:00 the defenders drew back from the hospital end behind the biscuit-box wall across the yard (Chard\'s report; Wikipedia). Pass rate ASSUMED'),
    ('with its inner line it still holds the farm 25 minutes after the first shot (alone, against three battalions)',lambda r: _held_for(r,0,1500),0.6,
     'Rorke\'s Drift held from the inner line until the Zulus drew off; La Haye Sainte and Hougoumont gave up orchard and garden and held the buildings (Wikipedia; napoleon-series). Window ASSUMED'),],
+ 'post_ammo_1815':[
+   ('a cart of cartridges reaches the garrison when it runs short',lambda r: any('ammunition reaches' in x for _,x in r.get('log',[])),0.6,
+    'Hougoumont: the north gate was kept open for ammunition (warhistory.org); a driver of the Royal Waggon Train took a tumbril of musket ammunition to the farm late in the day (ageofrevolution.org; Wikipedia). Pass rate ASSUMED'),
+   ('with its ammunition made up it holds the farm 20 minutes after the first shot',lambda r: _held_for(r,0,1200),0.6,
+    'Hougoumont held all day, resupplied (Wikipedia; warfarehistorynetwork). Window ASSUMED'),],
+ 'post_noammo_1815':[
+   ('with no ammunition coming, the garrison is driven out before the end',lambda r: not _held_for(r,0,1500),0.6,
+    'La Haye Sainte: about 400 KGL held nearly five hours and fell between 18:00 and 18:30 when their ammunition ran out (erenow/Barbero; Wikipedia). Pass rate ASSUMED'),],
  'wood_fight_1815':[
    ('a battalion holding a wood is not driven out by twice its number within 15 minutes of the first shot',lambda r: _held_for(r,0,900),0.6,
     'Bossu Wood: the Nassauers held the wood from about 14:00 until Jerome cleared it after 16:15 (napoleon-series ch. 3; Wikipedia). Hougoumont copse: lost to the first attack of a whole division (weaponsandwarfare). Window and odds ASSUMED'),

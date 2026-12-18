@@ -605,6 +605,7 @@ class Roles:
         if W.step_n % 32 == 0:
             for un in W.regs:
                 if un.mem.get('arm') != 'infantry' or un.mem.get('ammo_trip'): continue
+                if un.mem['spec'].get('ammo_supply', True) is False: continue    # no wagons to send to (La Haye Sainte's rifle rounds)
                 m = un.men[W.fit(un.men)]
                 if len(m) < 20 or float(np.median(W.ammo[m])) > Tb['ammo_call']: continue
                 if un.mem.get('state') == 'ROUT': continue

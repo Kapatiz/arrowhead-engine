@@ -120,7 +120,9 @@ class Terrain:
         u=ps-pt; d=np.hypot(u[:,0],u[:,1])[:,None]; u=u/np.maximum(d,1e-6)
         z0=self.height(pt[:,0],pt[:,1])
         earth=np.zeros(len(pt),np.float32); top=np.zeros(len(pt),np.float32); perm=np.ones(len(pt),np.float32)
-        for r in (0.15,0.6,1.2,1.8,2.4,3.0,3.5):
+        # out to 5 m: a man in the second rank 4 m behind a 6 ft wall is as hidden from a firer 40 m off as the man at
+        # the wall (flat fire passes the wall top before it could come down to him); was 3.5 m
+        for r in (0.15,0.6,1.2,1.8,2.4,3.0,3.5,4.2,5.0):
             q=pt+u*np.minimum(r,d*0.5)
             i,j=self._ij(q[:,0],q[:,1])
             e=np.maximum(self.H[i,j]-z0,0); ob=self.OBH[i,j]

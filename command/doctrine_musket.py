@@ -174,7 +174,7 @@ class Doctrine:
             # (Hougoumont: the north gate kept open for reinforcements, supplies and ammunition - warhistory.org; late
             # in the day a driver of the Royal Waggon Train took a tumbril of musket ammunition down to the farm -
             # ageofrevolution.org, Wikipedia. La Haye Sainte fell when its ammunition was gone). Threshold, load ASSUMED.
-            if not lost and un.mem.get('ammo_carts',0)>0 and st.get('ammo',99)<=getattr(self.E,'POST_AMMO_LOW',15) and \
+            if not lost and un.mem.get('ammo_carts',0)>0 and st.get('ammo',99)<=getattr(self.E,'POST_AMMO_LOW',6) and \
                T-un.mem['ammo_sent'].get(gid,-1e9)>getattr(self.E,'POST_AMMO_GAP_S',300.0):
                 un.mem['ammo_carts']-=1; un.mem['ammo_sent'][gid]=T
                 C.send(W,Order('AMMO',gid,un.id,None,params=dict(rounds=getattr(self.E,'POST_AMMO_ROUNDS',30)),note='ammunition for the post'),T)
