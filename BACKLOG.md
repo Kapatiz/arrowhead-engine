@@ -39,7 +39,7 @@ Run the full bench at least once per batch; a change that turns a PASS into a FA
 
 ## Done
 - 2026-12-17 Cavalry vs cavalry (wind, meeting, reserve countercharge; cav_reserve 3/3 and 2/3); melee target bug fixed (own troopers filled the nearest slots); rear_about exempt from the turned-flank drain (rear_about 3/3, line_cav_flank 3/3, square_cav 3/3 after fixes). Full bench v17 before fixes: 31/9.
-- 2026-12-17 Skirmish screen in front of units holding a wall/road (HOLD); civilians (gray; cellar or flee; demo_civilians). TODO: civilians in web player + stats.
+- 2026-12-17 Skirmish screen in front of units holding a wall/road (HOLD); civilians (gray; cellar or flee; demo_civilians). Civilians now in the web player (gray, hidden in cellars) and stats.json; stray balls reach people inside houses at a tenth of the open rate.
 - 2026-12-17 Full bench v16: 31 PASS / 7 FAIL (v15: 27/9). Fails: officer exposure (1815 0/3, 1862 2/3, artillery_open 1/3), lane_misread neighbour 1/3 and whole brigade 0/3, cover_hold ratio 1/3 (few casualties, noisy), sync peak median 0.35 (limit).
 - 2026-12-17 Weapons: kill chance by weapon (ordnance x3, edged x0.23, BJMH); Minie bullets break more bones; sources in research/weapons_sources.md (not yet in a full bench).
 - 2026-12-17 Tactics: volley-and-charge, attack in column, bayonet decision and pursuit, cover on the approach,

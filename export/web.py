@@ -185,6 +185,11 @@ def main():
         vpart = [np.stack([f['vx'] for f in frames]).astype(np.int32), np.stack([f['vy'] for f in frames]).astype(np.int32),
                  np.stack([f['vf'] for f in frames]).astype(np.int8), np.stack([f['vh'] for f in frames]).astype(np.int8),
                  frames[0]['vk'].astype(np.int8), frames[0]['vs'].astype(np.int8), frames[0]['vp'].astype(np.int8)]
+    Cn = len(frames[0].get('cx', []))
+    cpart = []
+    if Cn:   # civilians (sim/civilians.py): state 0 calm, 1 going to shelter, 2 fleeing, 3 in the cellar (hidden), 4 killed
+        cpart = [np.stack([f['cx'] for f in frames]).astype(np.int32), np.stack([f['cy'] for f in frames]).astype(np.int32),
+                 np.stack([f['cf'] for f in frames]).astype(np.int8), np.stack([f['cs'] for f in frames]).astype(np.int8)]
     grp, vg = volleys(snd)
     dirs = np.where(np.isfinite(snd[:, 4]), np.round(((snd[:, 4] + np.pi) % (2 * np.pi) - np.pi) / np.pi * 127), -128).astype(np.int8) if len(snd) else np.zeros(0, np.int8)
     hgt = np.where(np.isfinite(snd[:, 5]), np.round(snd[:, 5] * 10), 255).clip(0, 255).astype(np.uint8) if len(snd) else np.zeros(0, np.uint8)
@@ -192,7 +197,7 @@ def main():
     m0 = getattr(W, 'mounted0', np.asarray(W.arm) == 1).astype(np.uint8)
     parts = [T, X, Y, FA, S, P, HP, RS, W.side.astype(np.int8), W.role.astype(np.int8), W.reg.astype(np.int16), sub, m0, unh_t,
              snd[:, 0].astype(np.float32), np.round(snd[:, 2] * 10).astype(np.int32), np.round(snd[:, 3] * 10).astype(np.int32),
-             dirs, hgt, snd[:, 1].astype(np.uint8), snd[:, 6].astype(np.int16), snd[:, 7].astype(np.uint8), grp] + gpart + vpart
+             dirs, hgt, snd[:, 1].astype(np.uint8), snd[:, 6].astype(np.int16), snd[:, 7].astype(np.uint8), grp] + gpart + vpart + cpart
     blob = b''.join(np.ascontiguousarray(a).tobytes() for a in parts)
     open(os.path.join(out, 'data.b64.txt'), 'w').write(base64.b64encode(gzip.compress(blob, compresslevel=9)).decode())
     E = importlib.import_module({'musket_1860s': 'battlesim.eras.musket_1860s', 'napoleonic_1815': 'battlesim.eras.napoleonic_1815'}.get(spec.get('era'), 'battlesim.eras.musket_1860s'))
@@ -205,7 +210,7 @@ def main():
                          drill=drill.get(nat, 'civil_war' if spec.get('era') == 'musket_1860s' else 'napoleonic_british'),
                          brigade=u.parent.name if u.parent else ''))
     states_idx = RS
-    meta = dict(battle=spec['name'], era=spec.get('era'), start_clock=spec['start'], t0_clock_s=W._t0(), frames=F, men=N, guns=G, vehicles=V,
+    meta = dict(battle=spec['name'], era=spec.get('era'), start_clock=spec['start'], t0_clock_s=W._t0(), frames=F, men=N, guns=G, vehicles=V, civilians=Cn, civilian_states=['calm','going to shelter','fleeing','in the cellar','killed'],
                 events=int(len(snd)), xy_bytes=4 if big else 2, window=list(spec['map']['window']), origin=[x0, y0], bg_ppm=1.0,
                 sound_types=list(SND), shouts=list(SHOUTS), sound_names=list(getattr(W, 'sound_names', [''])),
                 states=list(STATES), subroles=SUBROLES, regiments=regs, volleys=vg, drums=bool(spec.get('drums', False)),
@@ -217,7 +222,7 @@ def main():
                        'int8 posture[F*N]; uint8 health[F*N]; int8 regState[F*R]; int8 side[N] role[N]; int16 reg[N]; int8 sub[N]; '
                        'uint8 mounted0[N]; float32 unhorsedAt[N]; float32 evT[E]; int32 evX[E] evY[E] (dm); int8 evDir[E] (-128 none); '
                        'uint8 evH[E] (dm, 255 none); uint8 evKind[E]; int16 evReg[E]; uint8 evSub[E]; int32 evGroup[E]; '
-                       '[int32 GX[F*G] GY[F*G]; int8 GF[F*G] GK[F*G]; int8 gside[G]]; [int32 VX[F*V] VY[F*V]; int8 VF[F*V] VH[F*V]; int8 vkind[V] vside[V] vpairs[V]]')
+                       '[int32 GX[F*G] GY[F*G]; int8 GF[F*G] GK[F*G]; int8 gside[G]]; [int32 VX[F*V] VY[F*V]; int8 VF[F*V] VH[F*V]; int8 vkind[V] vside[V] vpairs[V]]; [int32 CX[F*C] CY[F*C] (dm); int8 CF[F*C] CS[F*C] (civilians, drawn gray)]')
     from battlesim.core.environment import clock
     meta['weather_changes'] = [dict(t=float(clock(k['t']) - W._t0()), weather=weather_of(k)) for k in (spec['weather'].get('keys') or [])[1:]]
     from battlesim.render.clip import captions

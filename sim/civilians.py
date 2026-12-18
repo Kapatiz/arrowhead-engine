@@ -26,6 +26,8 @@ DANGER_GUN_M = 900.0      # a gun firing this close (ASSUMED)
 QUIET_S = 600.0           # this long without danger and they come out again (ASSUMED)
 WALK, RUN = 1.2, 2.4      # m/s (ASSUMED)
 STRAY_P = 2e-5            # per second, a civilian in the open within 150 m of firing men is hit by a stray ball (ASSUMED)
+HOUSE_P = 0.1             # the same inside a house, relative to the open: balls went through walls and doors - more
+                          # than 150 struck Jennie Wade's sister's house and one killed her in the kitchen (NPS). ASSUMED
 
 class Civilians:
     def __init__(self, W):
@@ -109,14 +111,21 @@ class Civilians:
         # a stray ball now and then finds someone in the open near the firing
         firing = np.nonzero(W.alive & ((T - getattr(W, 'last_fire_t', np.full(W.N, -1e9))) < 2))[0]
         if len(firing):
-            opn = np.nonzero(live & (self.state != HIDDEN))[0]
+            opn = np.nonzero(live)[0]
             if len(opn):
                 dq, _ = cKDTree(W.pos[firing]).query(self.pos[opn], distance_upper_bound=150.0)
-                hit = opn[np.isfinite(dq) & (rng.random(len(opn)) < STRAY_P * dt * 10)]
+                p = STRAY_P * dt * 10 * np.where(self.state[opn] == HIDDEN, HOUSE_P, 1.0)
+                hit = opn[np.isfinite(dq) & (rng.random(len(opn)) < p)]
                 for h in hit:
                     self.state[h] = DEAD; self.casualties.append((T, int(h), float(self.pos[h, 0]), float(self.pos[h, 1])))
-                    W.Cmd.log.append((T, 'a civilian is killed by a stray ball'))
+                    W.Cmd.log.append((T, 'a civilian is killed by a stray ball' + (' inside a house' if self.state[h] == DEAD and self.prev_hidden(h) else '')))
 
+    def prev_hidden(self, h):
+        return bool(np.hypot(*(self.pos[h] - self.home[h])) < 2.0)
+    def summary(self):
+        """for the statistics: how many of each state, and who was killed when"""
+        return dict(total=int(self.n), states=dict(zip(STATES, np.bincount(self.state, minlength=5).tolist())),
+                    killed=[dict(t=round(t, 1), x=round(x, 1), y=round(y, 1)) for t, _, x, y in self.casualties])
     def record(self):
         return dict(cx=np.round(self.pos[:, 0] * 10).astype(np.int32), cy=np.round(self.pos[:, 1] * 10).astype(np.int32),
                     cs=self.state.copy(), cf=np.round(self.face / math.pi * 127).astype(np.int8))

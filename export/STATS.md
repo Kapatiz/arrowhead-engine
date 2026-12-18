@@ -24,6 +24,7 @@ Positions are in **metres, x east, y south**. This is the same frame as the batt
 | `frames` | time series every `step_s` seconds (default 5; the run records every second) |
 | `casualties` | **every casualty as it happened** (live ticker), columns in `casualty_fields` |
 | `wounds` | the wound of each casualty that is a wound (where, which side, what hit him, how bad, a description, a projected outcome); `casualties[].wound` indexes it |
+| `civilians` | townspeople and farm families (drawn gray): `total`, end `states` (calm, going to shelter, fleeing, in the cellar, killed), `killed` (t, x, y), and `series` over time (`series_fields`) - only when the battle has civilians |
 | `wound_summary` | per side: wounds by body region, part, weapon and side of the body; limbs lost in action; projected amputations and deaths of wounds |
 | `events` | what happened, when and where (orders, charges, breaks, colours, commanders…) |
 | `highlights` | ranked notable moments to choose call-outs from |

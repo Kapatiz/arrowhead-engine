@@ -363,6 +363,15 @@ def build(battle,run_dir=None,step_s=5.0):
              wound_parts=WPARTS,wound_regions=WREGIONS,wound_weapons=WWEAPONS,wound_severity=WSEV,wound_sides=['left','right'],
              wounds=wounds,wound_summary=wsum,
              camera=[dict(t=float(t),x=float(p[0]),y=float(p[1]),view_m=float(v)) for t,p,v in W.spec.get('camera',[])])
+    # civilians: the series per frame from the records, and the end state from the saved world
+    civ=getattr(W,'civ',None)
+    if civ is not None and getattr(civ,'n',0):
+        out['civilians']=civ.summary()
+        cs=[]
+        for f_ in sorted(glob.glob(os.path.join(run_dir,'rec_*.pkl'))):
+            for r_ in pickle.load(open(f_,'rb'))[::max(1,int(step_s))]:
+                if 'cs' in r_: cs.append([round(float(r_['t']),1)]+np.bincount(r_['cs'],minlength=5).tolist())
+        out['civilians']['series_fields']=['t','calm','going to shelter','fleeing','in the cellar','killed']; out['civilians']['series']=cs
     out['highlights']=highlights(out,C,places,t0)
     out['highlights']+=wound_highlights(out,C,t0)
     out['highlights'].sort(key=lambda h:(-h['score'],h['t']))

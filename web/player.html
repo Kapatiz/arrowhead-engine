@@ -56,7 +56,7 @@ function resize(){DPR=Math.min(2,window.devicePixelRatio||1);VW=innerWidth;VH=in
 addEventListener('resize',resize); resize();
 
 let meta,F,N,R,G,V,E,T,X,Y,FA,ST,PO,HP,RS,side,role,reg,sub,mounted0,unhT,evT,evX,evY,evD,evH,evK,evR,evS,evG;
-let GX,GY,GF,GK,gside,VX,VY,VF,VHh,vkind,vside,vpairs,bg,caps=[],SCENE=null,OX=0,OY=0;
+let C=0,CX,CY,CF,CS,GX,GY,GF,GK,gside,VX,VY,VF,VHh,vkind,vside,vpairs,bg,caps=[],SCENE=null,OX=0,OY=0;
 async function load(){
   meta=await (await fetch('meta.json')).json();
   const b64=await (await fetch('data.b64.txt')).text(); const bin=atob(b64.trim()); const gzb=new Uint8Array(bin.length);
@@ -70,7 +70,9 @@ async function load(){
   evT=take(Float32Array,E); evX=take(Int32Array,E); evY=take(Int32Array,E); evD=take(Int8Array,E); evH=take(Uint8Array,E); evK=take(Uint8Array,E);
   evR=take(Int16Array,E); evS=take(Uint8Array,E); evG=take(Int32Array,E);
   if(G){ GX=take(Int32Array,F*G); GY=take(Int32Array,F*G); GF=take(Int8Array,F*G); GK=take(Int8Array,F*G); gside=take(Int8Array,G) }
+  C=meta.civilians||0;
   if(V){ VX=take(Int32Array,F*V); VY=take(Int32Array,F*V); VF=take(Int8Array,F*V); VHh=take(Int8Array,F*V); vkind=take(Int8Array,V); vside=take(Int8Array,V); vpairs=take(Int8Array,V) }
+  if(C){ CX=take(Int32Array,F*C); CY=take(Int32Array,F*C); CF=take(Int8Array,F*C); CS=take(Int8Array,F*C) }
   bg=new Image(); bg.src='bg.jpg'; await bg.decode();
   caps=meta.captions||[]; [OX,OY]=meta.origin;
   // the audio SCENE (built by export/web.py): heightmap decoded to metres
@@ -238,6 +240,17 @@ function draw(rb){
     ctx.strokeStyle='#141414'; ctx.lineWidth=Math.max(0.1,0.7/s); ctx.strokeRect(-ln/2,-0.95,ln,1.9);
     ctx.beginPath(); ctx.moveTo(ln/2,0); ctx.lineTo(ln/2+back-0.3,0); ctx.lineWidth=Math.max(0.08,0.5/s); ctx.stroke(); ctx.restore();
   }
+  // civilians: gray; hidden while in the cellar; a dark dot where one was killed
+  if(C){ const crow=(fu<.5?fi:fj)*C;
+    ctx.fillStyle='rgb(140,140,140)'; ctx.beginPath();
+    for(let k=0;k<C;k++){ const st=CS[crow+k]; if(st===3||st===4) continue;
+      const ia=fi*C+k, ib=fj*C+k, x=(CX[ia]+(CX[ib]-CX[ia])*fu)/10, y=(CY[ia]+(CY[ib]-CY[ia])*fu)/10; if(x<x0||x>x1||y<y0||y>y1) continue;
+      if(ta<0.5){ ctx.moveTo(x+r,y); ctx.arc(x,y,r,0,6.2832) }
+      else{ const a=CF[crow+k]/127*Math.PI, cs=Math.cos(a)*UNIT_LEN, sn=Math.sin(a)*UNIT_LEN;
+        TRI.forEach((p,i)=>{const px=x+p[0]*cs-p[1]*sn, py=y+p[0]*sn+p[1]*cs; i?ctx.lineTo(px,py):ctx.moveTo(px,py)}); ctx.closePath() } }
+    ctx.fill(); ctx.fillStyle='rgb(60,60,60)'; ctx.beginPath();
+    for(let k=0;k<C;k++){ if(CS[crow+k]!==4) continue; const x=CX[crow+k]/10,y=CY[crow+k]/10; ctx.moveTo(x+r,y); ctx.arc(x,y,r,0,6.2832) }
+    ctx.fill() }
   // guns as rectangles
   const grow=(fu<.5?fi:fj)*G;
   for(let g=0;g<G;g++){
