@@ -5,6 +5,7 @@
 Per step (DT): weather -> command (couriers, succession, reports, decisions) -> regiment behaviour (wanted moves) ->
 officers and couriers ride -> crowd movement (C core) -> combat (every 2nd step) -> morale, fatigue -> record.
 """
+import zlib
 import math, time, pickle, numpy as np, cv2
 from scipy.spatial import cKDTree
 from battlesim.core.crowd import Crowd
@@ -523,7 +524,7 @@ class World:
                 if ready:
                     un.inbox=[x for x in un.inbox if x[0]>T]
                     for _,o in sorted(ready,key=lambda x:x[0]): self.doctrine.accept(self,self.Cmd,un,o,T)
-            if un.level!='regiment' and self.step_n%160==(hash(un.id)%160):
+            if un.level!='regiment' and self.step_n%160==(zlib.crc32(un.id.encode())%160):
                 self.doctrine.monitor(self,self.Cmd,un,T)
         # ---- each battalion looks; regiments act; then what each man feels and does on his own
         self.perception.step(self,T)

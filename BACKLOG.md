@@ -26,7 +26,8 @@ D. (DONE 2026-12-18, bench v21 45 PASS / 5 FAIL, merged to main) Defence tactics
    all-round posts, far walls block fire and fright), brigade reserve fed into a post / sent to retake it with the
    bayonet, attackers occupy a post they carry, falling back to an inner line, blocked couriers hand over the order.
    Benches: post3 4/4 checks 3/3; keep3 2/2 checks 3/3. lane_hold fell to 1/3 in v21 but 5/6 on a rerun with the
-   same seeds - runs are not reproducible seed for seed (find the unseeded randomness; see item 2). Open: a garrison's own inner reserve rushing intruders man by man
+   same seeds. FIXED 2026-12-18: commanders' think-step used Python's per-process string hash(un.id); now crc32, and a
+   seed gives the same battle in every process (checked: lane_hold seed 1, two hash seeds, 780 s identical). Open: a garrison's own inner reserve rushing intruders man by man
    (Hougoumont north gate) is covered only at battalion level; the farm loss ratio check is 1/3 (defenders' fire at
    40 m is ~0.9% a shot - check BATTLE_FACTOR at close range against a source).
 0. (DONE 2026-12-17, research/weapons_sources.md) Individual weapons: fouling, flint wear, Baker rifle curve and rate,
