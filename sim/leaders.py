@@ -56,6 +56,16 @@ def blocks(P, c, h, l, kind, nc):
     return out
 
 
+
+def _pct(x, qs):
+    """np.percentile (linear) for a few quantiles of a small array, one sort: np.percentile's overhead was a quarter
+    of the run time when called four times per company per step"""
+    s = np.sort(x); n = len(s); out = []
+    for q in qs:
+        i = q / 100.0 * (n - 1); lo = int(i); hi = min(lo + 1, n - 1); f = i - lo
+        out.append(float(s[lo] + (s[hi] - s[lo]) * f))
+    return out
+
 class Leaders:
     def __init__(self, W):
         self.W = W; self.L = table(W.spec.get('era', 'musket_1860s'))
@@ -238,7 +248,7 @@ class Leaders:
                     continue
                 P = pos[m]; a = (P - cen) @ l; b = (P - cen) @ h
                 # the line of the front and rear ranks, not the man who has stepped furthest out of it
-                right, left = np.percentile(a, 97), np.percentile(a, 3); front, rear = np.percentile(b, 75), np.percentile(b, 10)
+                right, left = _pct(a, (97, 3)); front, rear = _pct(b, (75, 10))
                 mid = (right + left) / 2
                 cmd = cy['cmd'] if cy['cmd'] in team else None
                 closers = [o for o in team if o != cmd]
@@ -296,11 +306,15 @@ class Leaders:
         lead = np.nonzero((self.kind > 0) & W.alive & (W.cond == FIT) & ~W.captured & (W.reg >= 0))[0]
         if len(lead) == 0: return
         tr = cKDTree(W.pos[up]); names = {1: 'field', 2: 'company', 3: 'sergeant', 4: 'colours', 5: 'informal'}
-        coy_of = {}
+        # each man's company as a number, and each company leader's: a lookup instead of np.isin per leader
+        coy_of = {}; coy_id = np.full(W.N, -1, np.int32); gid = 0
         for un in W.regs:
             for j, cy in enumerate(un.mem.get('coys', [])):
+                mm = cy.get('men', np.zeros(0, int))
+                if len(mm): coy_id[mm] = gid
                 for o in cy['off'] + cy['sgt'] + ([cy['informal']] if cy.get('informal', -1) >= 0 else []):
-                    coy_of[o] = cy.get('men', np.zeros(0, int))
+                    coy_of[o] = gid
+                gid += 1
         routed = np.array([u.mem.get('state') == 'ROUT' for u in W.regs] + [False])
         for kk in (1, 2, 3, 4, 5):
             ls = lead[self.kind[lead] == kk]
@@ -310,7 +324,7 @@ class Leaders:
             for li, lst in zip(ls, nb):
                 if not lst or routed[W.reg[li]] or li == -1: continue
                 ix = up[np.array(lst)]; ix = ix[(W.reg[ix] == W.reg[li]) & (ix != li)]
-                if kk in (2, 3, 5) and li in coy_of: ix = ix[np.isin(ix, coy_of[li])]
+                if kk in (2, 3, 5) and li in coy_of: ix = ix[coy_id[ix] == coy_of[li]]
                 if len(ix) == 0: continue
                 g = wgt
                 if W.post[li] == STAND and (W.post[ix] > STAND).mean() > 0.5 and W.supp[ix].mean() > 0.05:

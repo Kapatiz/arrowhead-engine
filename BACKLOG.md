@@ -7,6 +7,10 @@ Never touch the audio engine (battle-audio.js, drums, narration): write an "AUDI
 Run the full bench at least once per batch; a change that turns a PASS into a FAIL is fixed or reverted.
 
 ## Open (top first)
+S. (2026-12-18) Speed: the same 120 s of the post_reserve fight went from 34.7 s to 16.1 s. The C crowd step cleared a
+   grid of 0.44 m cells over the whole map (7 million cells, 7 ms a step) - cells are now at least 2 m (0.5 ms); the
+   officers' placement called np.percentile four times per company per step; morale contagion and near-miss fear were
+   per-man Python loops; leader influence used np.isin per leader. Results differ from before only by float order.
 Q. PARKED 2026-12-17 ("disregard quatre bras"): Quatre Bras prerequisites, partly done.
    Done: arrivals during the battle (World._stage/_arrive: node arrive=dict(t, road, via, gap_s); tested on the QB map);
    positions research appended to battles/quatre_bras/TIMELINE.md; attacks on a wood go in (into_wood, WOOD_HALT_M 40,

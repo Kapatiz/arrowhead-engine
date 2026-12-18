@@ -24,7 +24,7 @@ int crowd_step(int n, float *px, float *py, float *vx, float *vy,
     vx[i]+= (dvx[i]-vx[i])*relax; vy[i]+= (dvy[i]-vy[i])*relax;
     if(!pinned[i]){px[i]+=vx[i]*dt; py[i]+=vy[i]*dt;}
   }
-  float rmax=r; if(rad){for(int i=0;i<n;i++) if(rad[i]>rmax) rmax=rad[i];} float cell=2.0f*rmax;
+  float rmax=r; if(rad){for(int i=0;i<n;i++) if(rad[i]>rmax) rmax=rad[i];} float cell=2.0f*rmax; if(cell<2.0f) cell=2.0f;   // a cell under 2 m made a grid of millions of cells to clear every step
   int gw=(int)((maxx-minx)/cell)+1, gh=(int)((maxy-miny)/cell)+1, nc=gw*gh;
   ensure(n,nc);
   int pairs=0;
@@ -38,9 +38,9 @@ int crowd_step(int n, float *px, float *py, float *vx, float *vy,
       ccell[i]=gy*gw+gx; cstart[ccell[i]+1]++;
     }
     for(int c=0;c<nc;c++) cstart[c+1]+=cstart[c];
-    { int *fill=malloc(sizeof(int)*nc); memcpy(fill,cstart,sizeof(int)*nc);
-      for(int i=0;i<n;i++) if(ccell[i]>=0) cidx[fill[ccell[i]]++]=i;
-      free(fill); }
+    { static int *fill=0; static int capf=0; if(nc>capf){free(fill);fill=malloc(sizeof(int)*nc);capf=nc;}
+      memcpy(fill,cstart,sizeof(int)*nc);
+      for(int i=0;i<n;i++) if(ccell[i]>=0) cidx[fill[ccell[i]]++]=i; }
     // 3. separation (Jacobi accumulation)
     for(int i=0;i<n;i++){cx_[i]=0;cy_[i]=0;}
     for(int i=0;i<n;i++){

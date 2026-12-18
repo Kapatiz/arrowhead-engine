@@ -148,10 +148,13 @@ class Human:
                 ix=up[np.array(lst)]; ix=ix[W.reg[ix]==W.reg[li]]
                 W.morale[ix]=np.minimum(1,W.morale[ix]+H['leader_boost']*dt)
         # each man drifts towards the mood of the men round him (same battalion, within 6 m)
-        nbr=tr.query_ball_point(pos[up],6.0)
-        mor=W.morale[up]; reg=W.reg[up]; mean=np.empty(len(up),np.float32)
-        for i,lst in enumerate(nbr):
-            l=np.array(lst); l=l[reg[l]==reg[i]]; mean[i]=mor[l].mean() if len(l) else mor[i]
+        # (pairs within 6 m in one call and summed with bincount: the per-man loop was the slowest part of the step)
+        mor=W.morale[up]; reg=W.reg[up]; n_=len(up)
+        pr=tr.query_pairs(6.0,output_type='ndarray')
+        if len(pr): pr=pr[reg[pr[:,0]]==reg[pr[:,1]]]
+        a_=np.concatenate([np.arange(n_),pr[:,0],pr[:,1]]) if len(pr) else np.arange(n_)
+        b_=np.concatenate([np.arange(n_),pr[:,1],pr[:,0]]) if len(pr) else np.arange(n_)
+        mean=(np.bincount(a_,weights=mor[b_].astype(np.float64),minlength=n_)/np.bincount(a_,minlength=n_)).astype(np.float32)
         W.morale[up]+= (mean-mor)*min(1.0,dt/H['contagion_tau'])
         # the sight of friends running is the worst thing on a battlefield
         rout=np.array([u.mem.get('state')=='ROUT' for u in W.regs]+[False])

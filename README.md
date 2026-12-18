@@ -50,3 +50,6 @@ Values marked PLACEHOLDER in the code are estimates awaiting a source.
 - Built: musket era (1860s), Bloody Lane battle package.
 - Next: artillery batteries and cavalry; Napoleonic profile (Waterloo); WWII profile (squads, fire-and-movement,
   machine guns, buildings, vehicles, radio/telephone command) for Stalingrad.
+
+## Building the crowd core
+`gcc -O3 -shared -fPIC -o core/libcrowd.so core/core.c -lm` (no -march=native, so the library runs on any x86-64).

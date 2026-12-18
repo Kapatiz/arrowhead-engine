@@ -1042,24 +1042,29 @@ class Behavior:
                 key=(int(a_),int(b_))
                 if key not in pair: pair[key]=(b_<0) or (a_<0) or not knows(regs[b_],a_,T,30.0)
                 unseen[k_]=pair[key]
-            nbr=cKDTree(pos).query_ball_point(pos[tj],3.0); near=[]; nfl=[]; dirm=[]; cfl=[]; src=[]
+            nbr=cKDTree(pos).query_ball_point(pos[tj],3.0)
             HH=W.human.H; ff,rf=HH.get('flank_fear',1.0),HH.get('rear_fear',1.0)
-            for k_,lst in enumerate(nbr):
-                if len(lst):
-                    lst=np.array(lst); lst=lst[W.side[lst]!=sd]; near.append(lst); nfl.append(np.full(len(lst),unseen[k_]))
+            # all shots at once (was a loop over shots calling cover_factor for each: a large part of the step)
+            ln_=np.fromiter((len(x) for x in nbr),int,len(nbr))
+            near=[]
+            if ln_.sum():
+                nr0=np.fromiter((j for x in nbr for j in x),int,int(ln_.sum())); k0=np.repeat(np.arange(len(nbr)),ln_)
+                keep=W.side[nr0]!=sd; nr0=nr0[keep]; k0=k0[keep]
+                if len(nr0):
+                    near=[nr0]; nfl=[unseen[k0]]
                     # where the ball comes from: from the flank or from behind it frightens more (du Picq; McQuie)
-                    v=pos[sh[k_]]-pos[lst]; v=v/np.maximum(np.linalg.norm(v,axis=1)[:,None],1e-6)
-                    fa=W.slotface[lst]; cosr=v[:,0]*np.cos(fa)+v[:,1]*np.sin(fa)
+                    v=pos[sh[k0]]-pos[nr0]; v=v/np.maximum(np.linalg.norm(v,axis=1)[:,None],1e-6)
+                    fa=W.slotface[nr0]; cosr=v[:,0]*np.cos(fa)+v[:,1]*np.sin(fa)
                     dm_=np.where(cosr>0.5,1.0,np.where(cosr>-0.5,ff,rf))
                     # a garrison holding its walls all round expects fire from every side: a ball over the far wall is
                     # not the shock of an enemy suddenly on the flank or behind (as a square, sim/human.py _turned)
-                    ar_=np.array([u.mem.get('all_round',False) and u.mem.get('state')=='HOLD' for u in regs]+[False])[np.where(W.reg[lst]>=0,W.reg[lst],len(regs))]
-                    dm_=np.where(ar_,1.0,dm_)
+                    arr_=np.array([u.mem.get('all_round',False) and u.mem.get('state')=='HOLD' for u in regs]+[False])
+                    dm_=np.where(arr_[np.where(W.reg[nr0]>=0,W.reg[nr0],len(regs))],1.0,dm_)
                     # a ball passing a man behind a wall, a bank or among trees frightens him less than one in the
                     # open: target cover is listed among the variables of suppression (Fire Suppression Symposium,
-                    # DTIC ADA081134), no figure given - COVER_FEAR ASSUMED: at full cover a fifth of the fright (0.5 still let a walled farm's garrison break in 11 min with 5% losses)
-                    cfm=W.TER.cover_factor(pos[lst],np.repeat(pos[sh[k_]][None],len(lst),0),np.array(MAN_H)[W.post[lst]])
-                    dirm.append(dm_); cfl.append(cfm); src.append(np.repeat(sh[k_],len(lst)))
+                    # DTIC ADA081134), no figure given - COVER_FEAR ASSUMED
+                    cfm_=W.TER.cover_factor(pos[nr0],pos[sh[k0]],np.array(MAN_H)[W.post[nr0]])
+                    dirm=[dm_]; cfl=[cfm_]; src=[sh[k0]]
             if near:
                 nr=np.concatenate(near); cfm=np.concatenate(cfl); s_=np.concatenate(src)
                 # a wall, house or barn further off between the firer and the man also shelters him: the ball that
