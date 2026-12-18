@@ -167,3 +167,16 @@ the limbs; 1815: French officer and 100e de ligne records). Kneeling men and men
 The wound sets how fast a downed man bleeds (normalised so the battle's overall bleeding is unchanged). The export
 adds a description ("lost his right arm to a roundshot") and a projected fate from the period's surgical records
 (amputation, death of wounds later, recovery), flagged as projected.
+
+## Individual weapons (sources in research/weapons_sources.md)
+- Each man counts the rounds he has fired. Rifle-muskets and smoothbores of 1862 and the Baker rifle of 1815 load
+  slower once fouled (after 15 rounds); the 1815 musket's loose ball does not.
+- 1815 flints wear: misfires stay near one in ten for the first ten strikes and climb after; a man whose worn flint fails
+  stops for half a minute to fix a new one. Over a flint's life the misfires average the British 1834 figure, 1 in 6.5.
+- The Baker rifle has its own accuracy (better at 200 yd, useful to 300) and loads at two-thirds the musket's rate; a
+  battalion's 'rifles' share in the battle file arms that many men with it. Rifles and muskets are sent to the audio
+  engine as 'rifle' and 'musket' by the weapon's name.
+- French heavy cavalry and dragoons thrust with the point, the rest cut: a thrust kills more often and strikes the body.
+- A man struck down by a cannon shot shakes the men beside him more than one hit by a ball (x1.23).
+- Bodies: a shell bursting on a man throws him a metre or so up and one to three metres away; a roundshot knocks the men
+  it strikes down along its line. The web player shows the body in the air with its shadow; the GIF draws the arc.

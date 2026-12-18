@@ -6,7 +6,7 @@
   -> MISFIRE 1815 1/6 dry, 1860s 0.01 dry (rain values PLACEHOLDER).
 - Flints dulled after about 30-50 shots and fouling made ramming harder after a few rounds (historyrise 'The role of
   the weapon at Waterloo'); replica rifle-muskets became hard to ram after about 20 rounds (civilwartalk 'Misfire rate',
-  first-hand, anecdotal). -> not modelled yet (backlog).
+  first-hand, anecdotal). -> modelled 2026-12-17, see 'Fouling' and 'Flints' below.
 - Fastest confirmed Civil War rate in an engagement: one round per 30 s (Hess, The Rifle Musket in Civil War Combat,
   p.103, via soldierstudies.org); Cockrell's Missouri Brigade at Kennesaw: 60 rounds a man in an hour (civilwartalk).
   The engine's sustained 0.3 rounds a minute is calibrated on Griffith (1.65 casualties a minute for two 400-man
@@ -24,7 +24,7 @@
   Heilsberg (Larrey's records via hroarr, 'The use of the saber in the army of Napoleon IV'); sabre wounds were easier
   to treat and caused fewer deaths than gunshot (Acta Periodica Duellatorum, 2016).
 - French heavy cavalry swords were made for the thrust, light cavalry sabres for the cut (historyofwar 'Sabre
-  (Napoleonic)'). -> not yet distinguished in the wound tables (backlog).
+  (Napoleonic)'). -> modelled 2026-12-17, see 'Point and edge' below.
 
 ## Running out: ammunition, relief and being 'fought out' (checks eras SPENT; command/doctrine_musket.py)
 - Regiments were relieved in turn as each exhausted its ammunition; some refilled their boxes and went back, once even a
@@ -37,3 +37,76 @@
 -> The engine already does this: a unit reports itself spent on low rounds (SPENT ammo 8/10), losses 35%, or time
    engaged (45/60 min) and the division sends the next brigade to relieve it. Ammunition and relief are sourced in kind;
    the thresholds are ASSUMED.
+
+## Fouling (eras FOUL, FOUL_HALF; sim/behavior_musket.py _weapon_rate)
+- 1855 Springfield trials: after fifteen shots the bore was coated with hard residue that had to be softened with oil or
+  water before the next would load (Benton, via Babits, 'Fouled muskets revisited', Civil War News Feb 2017).
+- Men drove the rammer against a fence or tree to seat the ball: 2nd R.I. at First Manassas, 1st Ga. in the Seven Days,
+  5th N.J. at Second Manassas; Dawes, 6th Wis., at Sharpsburg: 'It takes hard pounding to get the bullets down, and our
+  firing is becoming slow' (ibid.).
+- The musket ball was made much smaller than the bore so it went down a dirty barrel; rifles were 'steadily more
+  difficult to load' as they fouled (Wikipedia 'Musket', 'Rifled musket').
+-> 1862 rifle-musket and smoothbore, 1815 Baker rifle: loading slows after 15 rounds (SOURCED onset), halving 25 rounds
+   later (ASSUMED). 1815 musket: no fouling slow-down. Rounds fired are counted per man (W.nfired).
+
+## Flints (eras/napoleonic_1815.py FLINT; _misfire)
+- British issue one new flint to each 20 rounds; American manuals reckoned a flint lasted about 50 shots (Wikipedia
+  'Flintlock mechanism'). The flint grew unreliable after about 10 shots and few worked past 30 (Shooting UK, 'The gun
+  that defeated Napoleon'). The British in 1834 estimated one misfire in 6.5 shots all told (via civilwartalk).
+-> misfire 0.097 for the first 10 strikes of a flint, rising to 0.35 at 20 (mean 1/6.5 SOURCED, shape DERIVED, top
+   ASSUMED); a man whose flint has struck 20 times and fails fixes a new one (30 s ASSUMED). Rain doubles it (PLACEHOLDER
+   as before). Percussion caps (1862) keep the flat 1%.
+
+## Baker rifle (eras/napoleonic_1815.py TRIAL_BY_WEAPON, RPM_FACTOR; 'rifles' share in a battle file)
+- Baker: 32 of 34 hits on a man-shaped target at 100 yd, 22 of 24 at 200 yd; sighted for 100 and 200 yd, 'could be used
+  with effect up to 300 yards' (Willoughby Verner via American Rifleman 'The Baker Rifle at Waterloo'). Woolwich, Feb
+  1800: 11 of 12 shots into a 6 ft circle at 300 yd (Wikipedia 'Baker rifle', citing Verner 1899). Board of Ordnance:
+  effective range about 150 yd for the rifle, under 100 for the musket (Blumberg, Warfare History Network).
+- A trained soldier fired three rounds a minute with the musket, a rifleman about two (Wikipedia 'Rifled musket');
+  Baker averaged two a minute (henrykrank 'A brief history of the Baker rifle').
+-> curve = Baker's scores x0.7 (ordinary vs well-handled ratio of the 1855 rifle-musket trials) DERIVED; 300 yd held at
+   the musket's figure; nil beyond 400 yd ASSUMED. Loading x2/3 DERIVED. Before this the 1815 era used the musket curve
+   for every weapon, and the sound label sent 1815 muskets as 'rifle' (fixed: by weapon name).
+
+## Point and edge (sim/behavior_napoleonic.py _blade; wounds 'sword'; behavior_musket THRUST_X)
+- French heavy cavalry swords made for the thrust, light cavalry sabres for the cut (historyofwar 'Sabre (Napoleonic)';
+  PBS 'Weapons of the Grande Armee'); the British 1796 patterns were cutting blades (hroarr 'Napoleonic flame war').
+- De Brack: 'Thrust, thrust as much as you can; you will throw to the ground all you touch'; the thrust is harder to make
+  and can sprain the wrist or lose the sword; a cut from a curved blade 'much easier to survive' (Gevaert, Acta Periodica
+  Duellatorum 2016). No counts of deaths by thrust and by cut were found (Larrey's cases are single cases).
+-> French cuirassiers, carabiniers and dragoons thrust ('sword'), everyone else cuts ('sabre'); a battle file can set
+   blade='thrust'/'cut'. A thrust kills twice as often as a cut (THRUST_X ASSUMED) and falls on the body and face
+   (parts ASSUMED); cuts keep the BJMH head/arm shares.
+
+## Fear by weapon (behavior_musket ART_FEAR; human.comrade_hit)
+- Fear-to-casualty ratios (Goldhamer, RAND RM-733, Korea, POW interviews): air 1.22, artillery 0.91, infantry weapons
+  0.74 (via DTIC AD0632254 Table 10). WWII (Janis in The American Soldier vol. II): most frightening 88 mm 48%, dive
+  bomber 20%, mortar 13%, horizontal bomber 12%, light MG 7%; rifle fire none. Spanish Civil War (Dollard, Fear in
+  Battle): bomb fragments 36%, mortar 22%, artillery 18%, bayonet or knife 16% (ibid.). Canister was the round most
+  feared by Civil War infantry (civilwarmed 'We bury our dead').
+-> a man struck down by roundshot, shell or canister frightens the men beside him 0.91/0.74 = 1.23 times as much as one
+   hit by a ball (DERIVED; Korea is the nearest war with a ratio). Kept for the WWII tables: the 1942 survey figures.
+   Edged weapons: feared out of all proportion (Dollard) but no ratio to their casualties - not given a factor.
+
+## Carbines and pistols (researched, not modelled)
+- The carbine was a shortened musket, its short barrel cutting range and accuracy; some armies armed only a few
+  flankers per squadron with it (Russian: 16 a squadron); at Eylau chasseurs a cheval met a charge with a carbine volley
+  at 6 yd (historyofwar 'Carbine, Napoleonic'). The Paget carbine (16 in barrel, 1808) was easy to load mounted but
+  short-ranged (militaryheritage); the 1842 Victoria carbine was 'woefully inaccurate past 50 yards' (historynet).
+  Cavalry that waited to receive a charge with fire was ridden through (allthingsliberty 'Swords before pistols').
+-> Not modelled: mounted fire was a skirmishing sideshow with no casualty figures to fit. The one effect that decides
+   fights - a halted body of horse meeting a charge loses - is already in _horse_meet (-0.4 for halted). Backlog.
+
+## Bodies thrown (sim/artillery.py _throw; World.throw; player and renderer)
+- A shell 'caught a Virginia gunner between the shoulder blades and flung his lifeless body three feet into the air'
+  (Fredericksburg; Taylor 2015 via civilwarmed 'Supposed to be dead'). A near burst: 'I was whirled about in the air like
+  a feather, thrown to the ground on my hands and knees' - he lived (Vicksburg 1863, Wells diary, Civil War Monitor
+  'Narrow escapes'). A shell bursting about ten feet off: a man hit in the hip 'went up into the air like a bird' (letter,
+  oocities 'Effects of artillery fire'). A magazine explosion threw bodies hundreds of feet (Fort Lyon 1863, Emerging
+  Civil War) - a magazine, not a field shell; not modelled.
+- Roundshot: one shot killed a captain and 25 men of the 40th at Waterloo (paperspast 1916). A 6-pdr ball is 2.8 kg at
+  439 m/s at the muzzle (Wikipedia 'M1841 6-pounder'). Going through a file it gives each man a small share of its
+  momentum: a quarter of 2.8 x 300 to a 70 kg man is about 3 m/s - knocked down along the shot's line, not thrown up.
+-> shell bursting within 3 m (ASSUMED) of a man it strikes down: thrown away from the burst 1-3 m, up to 0.9 m high
+   (SOURCED height, spread ASSUMED); roundshot: knocked 0.2-1 m along the shot (DERIVED). Canister, case and musket
+   balls: no throw.

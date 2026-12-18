@@ -204,6 +204,15 @@ class Behavior(MusketBehavior):
         win.mem.update(state='MELEE',t_state=T,tgt=lose.id,blow=(lose.rid,'front',False))
         W.Cmd.log.append((T,f"{lose.name} gives way before {win.name}"))
         W.on_sound('clash',*lose.mem['c'],reg=win.rid); W.on_sound('shout',*win.mem['c'],reg=win.rid,sub='cheer')
+    @staticmethod
+    def _blade(spec):
+        """'sword' (the point) or 'sabre' (the edge). French heavy cavalry and dragoons were taught the thrust, light
+        cavalry the cut (historyofwar 'Sabre (Napoleonic)'; PBS 'Weapons of the Grande Armee'); the British 1796 swords,
+        light and heavy, were cutting blades (hroarr 'Napoleonic flame war: cut vs thrust'). A battle file can set
+        spec['blade'] = 'thrust' or 'cut'."""
+        b=spec.get('blade')
+        if b is None: b='thrust' if spec.get('nation')=='french' and spec.get('cav_type') in ('cuirassier','carabinier','dragoon') else 'cut'
+        return 'sword' if b=='thrust' else 'sabre'
     def _cav_target(self,W,un,horse_only=False,reach=700.0):
         """enemy horse in reach: blown or scattered horse first (see _horse_meet)"""
         from battlesim.sim.perception import known
@@ -412,7 +421,7 @@ class Behavior(MusketBehavior):
                 ctype=W.regs[W.reg[hm[a]]].mem['spec'].get('cav_type','hussar')
                 p=C['strike_vs_formed']+(C['lancer_bonus_vs_formed'] if ctype=='lancer' else 0) if steady else C['strike_vs_loose']
                 if rng.random()<1-math.exp(-C['strike_rate']*dt*p):
-                    W.cause=('lance' if ctype=='lancer' else 'sabre',int(W.reg[hm[a]])); self.wound(W,j,T); W.on_sound('clash',*pos[j],reg=int(W.reg[hm[a]]))
+                    W.cause=('lance' if ctype=='lancer' else self._blade(W.regs[W.reg[hm[a]]].mem['spec']),int(W.reg[hm[a]])); self.wound(W,j,T); W.on_sound('clash',*pos[j],reg=int(W.reg[hm[a]]))
                     W.morale[j]-=0.05
                 # the man with the bayonet hits back
                 if W.cond[j]==FIT and W.role[j]==PRIVATE and W.arm[j]==0 and rng.random()<1-math.exp(-C['bayonet_vs_horse']*dt*(1.0 if steady else 0.35)):

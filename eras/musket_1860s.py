@@ -43,6 +43,12 @@ def hits_per_round(w,d,target_frac): return WP.hits_per_round(w,d,target_frac)
 WEAPON_IDS=['rifle_musket','smoothbore_69_buck_ball']
 RPM_BASE=WP.COMBAT['sustained_rpm']; RPM_CLOSE=1.0
 MISFIRE=dict(dry=0.01,rain=0.08)              # percussion cap, PLACEHOLDER
+# fouling. In the 1855 Springfield trials, after fifteen shots the bore was coated with hard residue that had to be
+# softened before the next would load (Benton, via Babits 'Fouled muskets revisited', Civil War News Feb 2017); men
+# drove their rammers against trees and fences (5th N.J. at Second Manassas, 1st Ga. in the Seven Days, 2nd R.I. at
+# First Manassas, ibid.), and at Sharpsburg 'It takes hard pounding to get the bullets down, and our firing is becoming
+# slow' (Dawes, 6th Wis., ibid.). Onset 15 rounds SOURCED; the slowing ASSUMED: the rate halves FOUL_HALF rounds later.
+FOUL={'rifle_musket':15,'smoothbore_69_buck_ball':15}; FOUL_HALF=25.0
 HALT_M=95.0                # attackers halted where they could see the defenders within ~100 m (Griffith)
 HOLD_FIRE_M=100.0          # defenders in cover held fire to ~100 m, then volleyed (Bloody Lane O.R.s)
 EYE=(1.6,1.1,0.4); TGT_H=(1.5,1.0,0.4); POSTURE_TARGET=(1.0,0.5,0.25)   # standing/kneeling/prone (PLACEHOLDER)

@@ -83,7 +83,7 @@ async function load(){
   groups=meta.volleys.map(g=>({t:g.t,rag:g.rag,idx:[],done:false}));
   for(let i=0;i<E;i++) if(evG[i]>=0) groups[evG[i]].idx.push(i);
   Object.assign(BATTLE,{meta,scene:SCENE,men:{side,role,reg,sub},positions:()=>({x:curX,y:curY})});
-  curX=new Float32Array(N); curY=new Float32Array(N); curF=new Float32Array(N); curVX=new Float32Array(N); curVY=new Float32Array(N); curOK=new Uint8Array(N);
+  curX=new Float32Array(N); curY=new Float32Array(N); curF=new Float32Array(N); curVX=new Float32Array(N); curVY=new Float32Array(N); curOK=new Uint8Array(N); FLYZ=new Float32Array(N);
   simT=T[0]; document.getElementById('loading').textContent=`${meta.battle}, ${fmt(T[0])} to ${fmt(T[F-1])}`+(audio?'':' - no battle-audio.js found: silent');
   document.getElementById('snd').textContent=audio?'sound: battle-audio.js':'sound: off (battle-audio.js missing)';
   ready=true; document.getElementById('startBtn').disabled=false;
@@ -104,6 +104,7 @@ cv.addEventListener('pointerup',()=>drag=null);
 cv.addEventListener('wheel',e=>{if(cam.mode!=='free')return;e.preventDefault();cam.ppm=Math.min(40,Math.max(0.3,cam.ppm*Math.exp(-e.deltaY*0.0015)))},{passive:false});
 
 /* ---------------- frames */
+let FLYZ=null;
 function frameIndex(t){let lo=0,hi=F-1;while(lo<hi-1){const m=(lo+hi)>>1;if(T[m]<=t)lo=m;else hi=m}return lo}
 let fi=0,fj=0,fu=0;
 function interp(t){
@@ -114,6 +115,13 @@ function interp(t){
     curX[k]=xa+(xb-xa)*u; curY[k]=ya+(yb-ya)*u; curVX[k]=(xb-xa)/dt; curVY[k]=(yb-ya)/dt;
     const fa=FA[a+k]/127*Math.PI, fb=FA[b+k]/127*Math.PI, d=((fb-fa+3*Math.PI)%(2*Math.PI))-Math.PI; curF[k]=fa+d*u;
     const st=ST[(u<.5?a:b)+k]; curOK[k]=(st>=8&&(st&7)<=1)?((st&7)===0?2:1):0;     // 2 fit, 1 walking wounded, 0 down or dead
+  }
+  // bodies thrown by a burst or a shot: on the ground at the start point until the blow, in the air during the flight
+  // (height z, a parabola to the apex), then where they landed - not slid across the second between two frames
+  FLYZ.fill(0);
+  for(const [ft,k,x0,y0,x1,y1,apex,dur] of (meta.flights||[])){
+    if(t<ft-1.05||t>ft+dur+1.05) continue;
+    const s=Math.min(1,Math.max(0,(t-ft)/dur)); curX[k]=x0+(x1-x0)*s; curY[k]=y0+(y1-y0)*s; FLYZ[k]=4*apex*s*(1-s);
   }
   return u<.5?a:b;
 }
@@ -217,6 +225,7 @@ function draw(rb){
       const st=ST[rb+k], alive=st>=8, c=st&7, hp=HP[rb+k], hurt=c>0||hp<251;
       if(g==='dead'){ if(alive) continue } else { if(!alive||side[k]!==sd) continue; if(g==='fit'?hurt:(!hurt||Math.min(9,Math.floor(hp/25.6))!==bin)) continue }
       const x=curX[k],y=curY[k]; if(x<x0||x>x1||y<y0||y>y1) continue;
+      if(FLYZ[k]>0.02) continue;                                 // drawn in the air below
       const rider=mountedNow(k)&&role[k]!==8;
       const big=(role[k]===1||role[k]===2)?1.45:rider?1.15:(PO[rb+k]===2?0.72:PO[rb+k]===1?0.86:1), stretch=rider?2.0:1;
       if(ta<0.5){ ctx.moveTo(x+r*big,y); ctx.arc(x,y,r*big,0,6.2832) }
@@ -225,6 +234,15 @@ function draw(rb){
     }
     ctx.fill();
   }
+  // men in the air: a shadow where they are over the ground, the body raised (up the screen) and a little larger
+  for(let k=0;k<N;k++){ const z=FLYZ[k]; if(z<=0.02) continue; const x=curX[k],y=curY[k]; if(x<x0||x>x1||y<y0||y>y1) continue;
+    ctx.fillStyle='rgba(0,0,0,0.28)'; ctx.beginPath(); ell(x,y,0,0.55*UNIT_LEN,0.3*UNIT_LEN); ctx.fill();
+    const st=ST[rb+k], hp=HP[rb+k], big=1+0.35*z, yy=y-z;
+    ctx.fillStyle=st>=8?COL.hurt[side[k]][Math.min(9,Math.floor(hp/25.6))]:COL.dead; ctx.beginPath();
+    if(ta<0.5){ ctx.arc(x,yy,r*big,0,6.2832) }
+    else{ const a=curF[k]+z*2.5, cs=Math.cos(a)*UNIT_LEN*big, sn=Math.sin(a)*UNIT_LEN*big;     // turning over as he goes
+      TRI.forEach((p,i)=>{const px=x+p[0]*cs-p[1]*sn, py=yy+p[0]*sn+p[1]*cs; i?ctx.lineTo(px,py):ctx.moveTo(px,py)}); ctx.closePath() }
+    ctx.fill() }
   // limbers and caissons: horses in pairs ahead of the carriage, the pole between
   const vrow=(fu<.5?fi:fj)*V, HL=meta.horse_len;
   for(let v=0;v<V;v++){

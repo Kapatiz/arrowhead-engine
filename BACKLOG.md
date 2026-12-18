@@ -7,9 +7,10 @@ Never touch the audio engine (battle-audio.js, drums, narration): write an "AUDI
 Run the full bench at least once per batch; a change that turns a PASS into a FAIL is fixed or reverted.
 
 ## Open (top first)
-0. Individual weapons and what they did to soldiers (asked 2026-12-17): per weapon of each era - musket, rifle-musket,
-   rifle, carbine, pistol, sabre, lance, bayonet, roundshot, canister, case, shell - research wound effects, ranges,
-   fear caused, misfires/fouling, and check sim/wounds.py, eras/weapons_*.py against them.
+0. (DONE 2026-12-17, research/weapons_sources.md) Individual weapons: fouling, flint wear, Baker rifle curve and rate,
+   thrust vs cut, fear by weapon, bodies thrown by shells. Left open: carbines and pistols (researched, not modelled -
+   no casualty figures; 0c), THRUST_X and the fouling slow-down are ASSUMED until a count is found.
+0c. Cavalry carbines/pistols: flankers skirmishing, a halted body firing at a charge. Only if a fight's outcome needs it.
 0b. (CHECKED 2026-12-17) Dust: only qualitative sources found (research/dust_sources.md) - behaviour matches them (dry roads, columns traced at a distance, rain lays it, cavalry clouds); all amounts stay ASSUMED until a measurement is found.
 1. (DONE 2026-12-17: men behind walls crouch and rise to fire, assault_wall 3/3) assault_wall_1862: defenders behind the wall do not lose far less than attackers (0/3). Diagnosis 2026-12-17:
    only ~14 casualties among ~1,000 men in 15 min at ~95 m; about 300 rounds per casualty is plausible, so the fault is

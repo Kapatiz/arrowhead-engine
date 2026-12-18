@@ -60,7 +60,8 @@ class World:
                 RB.battery_men(un,node,side,r,gps,h,l,add_man,ex)       # drivers for the teams, battery buglers
             elif un.level=='regiment':
                 r=len(self.regs); self.regs.append(un); un.rid=r
-                n=node['strength']; sb=node.get('smoothbore',0.0); ex=E.EXPERIENCE[node.get('experience','veteran')]
+                n=node['strength']; sb=node.get('smoothbore',node.get('rifles',0.0));   # share armed with the era's second weapon (WEAPON_IDS[1])
+                ex=E.EXPERIENCE[node.get('experience','veteran')]
                 c=np.array(node['pos'],float); h=unit(node['facing']); arm=1 if node.get('arm')=='cavalry' else 0
                 # company officers and sergeants come out of the strength (returns count officers and men)
                 coys=[] if arm or node.get('no_companies') else leader_plan(LT,n,node.get('nation','british'))[1]
@@ -122,7 +123,9 @@ class World:
         self.morale=np.ones(N,np.float32); self.fatigue=np.zeros(N,np.float32); self.post=np.zeros(N,np.int8)
         for un in self.regs:                   # a regiment that has already been fighting starts the scene shaken
             if 'morale' in un.mem['spec']: self.morale[self.reg==un.rid]=float(un.mem['spec']['morale'])
-        self.last_supp=np.full(N,-1e9); self.health=np.ones(N,np.float32); self.bleed=np.zeros(N,np.float32); self.captured=np.zeros(N,bool); self.vfired=np.zeros(N,bool); self.face=np.zeros(N,np.float32)
+        self.last_supp=np.full(N,-1e9); self.health=np.ones(N,np.float32); self.bleed=np.zeros(N,np.float32); self.captured=np.zeros(N,bool); self.vfired=np.zeros(N,bool)
+        self.nfired=np.zeros(N,np.int16); self.nflint=np.zeros(N,np.int16); self.flint_t=np.full(N,-1e9)   # rounds fired (fouling), strikes on this flint, flint being changed until
+        self.face=np.zeros(N,np.float32)
         self.skirm=np.zeros(N,bool); self.skx=np.zeros(N,np.float32); self.ydep=np.zeros(N,np.float32)
         self.jit=self.rng.normal(0,1,(N,2)).astype(np.float32); self.pace=self.rng.uniform(0.8,1.2,N).astype(np.float32)
         self.slotx=np.zeros(N,np.float32); self.sloty=np.zeros(N,np.float32); self.abs_tgt=np.full((N,2),np.nan,np.float32)
@@ -285,7 +288,7 @@ class World:
     SHOUTS=('','charge','cheer','orders','panic','battle_cry')
     # ---------------- casualty stream (for live tickers and statistics; every man who goes down, is taken or dies)
     CASUALTY_KINDS=('killed','incapacitated','stunned','wounded','captured','died_of_wounds','recovered','unhorsed','evacuated')
-    CAUSES=('unknown','musket','rifle','lance','sabre','bayonet','roundshot','shell','canister','bled','trampled')
+    CAUSES=('unknown','musket','rifle','lance','sabre','bayonet','roundshot','shell','canister','bled','trampled','sword')
     DUST_GROUND={0:0.3,1:0.0,2:0.05,4:0.2,6:1.0,7:0.2,8:0.02,9:0.8,10:0.2,13:0.6,15:0.9}   # by ground code (ASSUMED): roads and ploughland worst
     def _raise_dust(self,dt):
         """men, horses and gun teams moving on dry ground raise dust; a horse at the trot or gallop far more than a man
@@ -487,9 +490,28 @@ class World:
         if len(w):
             self.cond[w]=FIT
             for x in w: self.on_casualty(x,'recovered','unknown',-1)
+        if getattr(self,'fly_now',None): self._flights(T)
         if self.step_n%self.REC_EVERY==0 and self.spec.get('record',True): self.record(T)
         if self.step_n%self.STAT_EVERY==0: self.stat_frame(T)
         self.T+=DT; self.step_n+=1
+    # ================================================================== bodies thrown by a shot or a burst
+    def throw(self,j,u,dist,apex):
+        """man j (already a casualty) is thrown dist metres along unit vector u, rising apex metres; the flight time is
+        that of a body thrown to that height (2*sqrt(2h/g)), or a short tumble when there is no rise. Kept in
+        self.flights (t, man, x0, y0, x1, y1, apex, duration) for the player and the renderer."""
+        if not hasattr(self,'flights'): self.flights=[]; self.fly_now={}
+        if j in self.fly_now: return
+        dur=2*math.sqrt(2*apex/9.81) if apex>0.05 else 0.4
+        x0,y0=float(self.C.px[j]),float(self.C.py[j])
+        x1=float(np.clip(x0+u[0]*dist,self.bounds[0]+1,self.bounds[2]-1)); y1=float(np.clip(y0+u[1]*dist,self.bounds[1]+1,self.bounds[3]-1))
+        self.fly_now[j]=(self.T,x0,y0,x1,y1,dur); self.flights.append((self.T,int(j),x0,y0,x1,y1,float(apex),dur))
+        self.stats['thrown']=self.stats.get('thrown',0)+1
+    def _flights(self,T):
+        done=[]
+        for j,(t0,x0,y0,x1,y1,dur) in self.fly_now.items():
+            s=min(1.0,(T+self.DT-t0)/dur); self.C.px[j]=x0+(x1-x0)*s; self.C.py[j]=y0+(y1-y0)*s
+            if s>=1.0: done.append(j)
+        for j in done: del self.fly_now[j]
     def _officers(self,T):
         E=self.E; pos=self.pos
         for un in self.units.values():

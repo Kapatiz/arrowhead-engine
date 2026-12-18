@@ -36,7 +36,7 @@ REGION_OF={'skull':'head','face':'head','eye':'head','jaw':'head','neck':'neck',
            'thigh':'leg','knee':'leg','lower leg':'leg','foot':'leg'}
 SIDED={'eye','jaw','shoulder','chest','hip','upper arm','elbow','forearm','hand','thigh','knee','lower leg','foot'}
 LIMB={'shoulder','upper arm','elbow','forearm','hand','thigh','knee','lower leg','foot'}
-WEAPONS=['ball','canister','case','shell','roundshot','sabre','lance','bayonet','trampled','unknown']
+WEAPONS=['ball','canister','case','shell','roundshot','sabre','lance','bayonet','trampled','unknown','sword']   # sabre = cut, sword = thrust
 SEVERITY=['killed','down','stunned','walking','died of wounds']
 F_FRACT,F_PEN,F_LOST,F_CONTUSION=1,2,4,8
 
@@ -70,6 +70,9 @@ BY_WEAPON={
  'sabre':{'skull':0.22,'face':0.07,'neck':0.02,'shoulder':0.15,'upper arm':0.12,'forearm':0.15,'hand':0.10,'back':0.08,'chest':0.05,'thigh':0.04},
  'lance':{'chest':0.25,'back':0.20,'abdomen':0.15,'shoulder':0.10,'thigh':0.12,'upper arm':0.08,'neck':0.04,'face':0.03,'hip':0.03},
  'bayonet':{'abdomen':0.22,'chest':0.22,'thigh':0.20,'hip':0.06,'upper arm':0.10,'forearm':0.06,'hand':0.04,'face':0.04,'neck':0.03,'back':0.03},
+ # the point: French heavy cavalry and dragoons thrust (historyofwar 'Sabre (Napoleonic)'; PBS); a thrust goes for the
+ # body and face rather than the head and arms a cut falls on (parts ASSUMED)
+ 'sword':{'chest':0.28,'abdomen':0.14,'back':0.14,'neck':0.06,'face':0.08,'shoulder':0.12,'upper arm':0.08,'thigh':0.06,'hip':0.04},
  'trampled':{'chest':0.30,'lower leg':0.15,'thigh':0.10,'foot':0.10,'upper arm':0.10,'forearm':0.05,'hand':0.05,'skull':0.10,'abdomen':0.05},
 }
 # a roundshot that leaves a man alive has mostly struck a limb; one that kills has struck the head or body (ASSUMED)
@@ -95,7 +98,7 @@ SHOT_LOST=0.8; SHELL_LOST=0.05
 MINIE_FRACT=1.4                                      # limb carried away (ASSUMED)
 
 WEAPON_OF={'musket':'ball','rifle':'ball','canister':'canister','roundshot':'roundshot','shell':'case','sabre':'sabre',
-           'lance':'lance','bayonet':'bayonet','trampled':'trampled','unknown':'ball','bled':'unknown'}
+           'lance':'lance','bayonet':'bayonet','trampled':'trampled','unknown':'ball','bled':'unknown','sword':'sword'}
 
 def _cond(table,w):
     keys=list(table); p=np.array([table[k]*w.get(k,1.0) for k in keys]); s=p.sum()
@@ -177,7 +180,7 @@ PART_W={'skull':'head','face':'face','eye':'eye','jaw':'jaw','neck':'neck','shou
 LIMB_LOST={'shoulder':'arm','upper arm':'arm','elbow':'arm','forearm':'arm','hand':'hand','thigh':'leg','knee':'leg',
            'lower leg':'leg','foot':'foot'}
 BY_W={'ball':'a ball','canister':'canister','case':'shell fragments','shell':'a shell','roundshot':'a roundshot','sabre':'a sabre',
-      'lance':'a lance','bayonet':'a bayonet','trampled':'horses','unknown':'a ball'}
+      'lance':'a lance','bayonet':'a bayonet','trampled':'horses','unknown':'a ball','sword':'a sword'}
 
 def describe(part,side,weapon,sev,flags,era='musket_1860s'):
     """a short plain description, e.g. 'lost his right arm to a roundshot', 'ball through the left thigh, bone broken'"""
@@ -191,6 +194,7 @@ def describe(part,side,weapon,sev,flags,era='musket_1860s'):
         lost=(s+' ' if s else '')+LIMB_LOST[part]
         return (f"{lost} carried away by {by}" if sev in ('killed','died of wounds') else f"lost his {lost} to {by}")
     if weapon=='sabre': t=f"sabre cut to the {where}"
+    elif weapon=='sword': t=f"sword thrust {'through' if flags&F_PEN else 'into'} the {where}"
     elif weapon=='lance': t=f"lance thrust {'through' if flags&F_PEN else 'into'} the {where}"
     elif weapon=='bayonet': t=f"bayonet wound in the {where}"
     elif weapon=='trampled': t=f"trampled by horses, {where} crushed"

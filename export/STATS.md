@@ -64,7 +64,7 @@ captured, recovered, unhorsed and evacuated rows).
   (walking wounded), captured, died of wounds, recovered (a stunned man back on his feet), unhorsed (his horse was
   hit; the man is unhurt and, if a trooper, walks back out of the fight), evacuated (a wounded man has reached his
   regiment's dressing station - not a new casualty, so leave it out of loss totals).
-- `cause` indexes `causes`: unknown, musket, rifle, lance, sabre, bayonet, roundshot, shell, canister, bled
+- `cause` indexes `causes`: unknown, musket, rifle, lance, sabre, bayonet, roundshot, shell, canister, bled, trampled, sword (a point thrust; sabre = a cut)
   (bled out) and trampled. Artillery causes appear once guns are in the battle.
 - `role` indexes `roles`: private, officer (field and company officers), courier, colour bearer, sergeant,
   musician, surgeon, stretcher-bearer, driver, pioneer, signalman (colour guard corporals count as sergeant; their
@@ -77,7 +77,7 @@ Columns (`wound_fields`): `part`, `side` (0 left, 1 right, -1 none), `weapon`, `
 back on his feet), `wound_no` (1 for his first wound, 2 if hit again), `text`, `fate`, `fate_text`.
 - `part`: skull, face, eye, jaw, neck, shoulder, chest, abdomen, back, hip, upper arm, elbow, forearm, hand, thigh,
   knee, lower leg, foot (`wound_regions`: head, neck, trunk, arm, leg).
-- `weapon`: ball (musket or rifle), canister, case (shell fragments), shell, roundshot, sabre, lance, bayonet, trampled.
+- `weapon`: ball (musket or rifle), canister, case (shell fragments), shell, roundshot, sabre (cut), lance, bayonet, trampled, unknown, sword (thrust).
 - `severity`: killed, down (can't walk), stunned, walking, died of wounds (a man who bled out later keeps his wound).
 - `text`: ready to show, e.g. "lost his right arm to a roundshot", "a bullet through the left thigh, bone broken",
   "sabre cut to the head", "knocked down by a spent ball to the chest".

@@ -26,6 +26,9 @@ PRIVATE,OFFICER,RIDER,COLORS=0,1,2,3
 REVEAL_S=8.0; REVEAL_VIS=0.5        # s a man's own smoke marks him after he fires, and how visible that makes him (ASSUMED)
 STAND,KNEEL,PRONE=0,1,2
 
+THRUST_X=2.0          # ASSUMED: a sword thrust kills twice as often as a sabre cut
+ART_FEAR=0.91/0.74    # DERIVED (see wound())
+
 class Behavior:
     def __init__(self,era,W):
         self.E=era; E=era
@@ -834,7 +837,7 @@ class Behavior:
         firing=np.isin(W.reg,[r.rid for r in regs if r.mem.get('state') in ('FIRE','HOLD','GIVE') and not r.mem.get('support')])
         giving=np.isin(W.reg,[r.rid for r in regs if r.mem.get('state')=='GIVE'])
         infeat=np.isin(W.reg,[r.rid for r in regs if r.mem.get('state')=='HOLD' or (r.mem.get('feature') is not None and r.mem.get('state')=='FIRE')])
-        canfire=up&(W.cond==FIT)&(W.ammo>0)&~held&priv&~W.captured&(firing|W.skirm)&(W.act==0)
+        canfire=up&(W.cond==FIT)&(W.ammo>0)&~held&priv&~W.captured&(firing|W.skirm)&(W.act==0)&(W.flint_t<=T)   # not while fixing a new flint
         cand=np.nonzero(canfire)[0]; newhit=[]; hitby={}
         miss=E.MISFIRE['rain'] if W.ENV.rain>0.2 else E.MISFIRE['dry']
         for sd in (0,1):
@@ -846,6 +849,7 @@ class Behavior:
                 rc=np.sort(rng.integers(3,d_.shape[1],(len(sh),3)),1); cols=np.c_[np.tile([0,1,2],(len(sh),1)),rc]
                 d_=np.take_along_axis(d_,cols,1); i_=np.take_along_axis(i_,cols,1)
             dmin=d_[:,0]; rate=np.where(dmin<60,E.RPM_CLOSE,E.RPM_BASE)/60.0*np.where(giving[sh],0.5,1.0)
+            rate=rate*self._weapon_rate(W,sh)        # the rifle loads slower; a fouled barrel slower still
             vol=volley[sh]&~W.vfired[sh]
             fire=(rng.random(len(sh))<rate*FD*np.isfinite(dmin))|(vol&(rng.random(len(sh))<FD/1.5))
             sh=sh[fire]; d_=d_[fire]; i_=i_[fire]
@@ -899,9 +903,17 @@ class Behavior:
             if hasattr(E,'FIRE_ARC_DEG') and hasattr(W,'slotface'):
                 ang=np.arctan2(pos[tj,1]-pos[sh,1],pos[tj,0]-pos[sh,0]); dif=np.abs((ang-W.slotface[sh]+np.pi)%(2*np.pi)-np.pi)
                 blockf|=(dif>math.radians(E.FIRE_ARC_DEG))&(W.reg[sh]>=0)
-            kp=~blockf&(rng.random(len(sh))>miss); sh=sh[kp]; tj=tj[kp]; dist=dist[kp]; vj=vj[kp]
+            mp=self._misfire(W,sh,miss)
+            pulled=~blockf; mf=pulled&(rng.random(len(sh))<mp)
+            FL=getattr(E,'FLINT',None)
+            if FL is not None:
+                W.nflint[sh[pulled]]+=1                                   # every pull strikes the flint
+                ch=sh[mf&(W.nflint[sh]>=FL['change_at'])]                  # a worn flint has failed: he fixes a new one
+                W.flint_t[ch]=T+FL['change_s']; W.nflint[ch]=0
+            kp=pulled&~mf; W.stats['misfires']=W.stats.get('misfires',0)+int(mf.sum())
+            sh=sh[kp]; tj=tj[kp]; dist=dist[kp]; vj=vj[kp]
             if len(sh)==0: continue
-            W.face[sh]=np.arctan2(pos[tj,1]-pos[sh,1],pos[tj,0]-pos[sh,0]); W.ammo[sh]-=1; W.vfired[sh]=True
+            W.face[sh]=np.arctan2(pos[tj,1]-pos[sh,1],pos[tj,0]-pos[sh,0]); W.ammo[sh]-=1; W.nfired[sh]+=1; W.vfired[sh]=True
             if not hasattr(W,'last_fire_t'): W.last_fire_t=np.full(W.N,-1e9)
             W.last_fire_t[sh]=T
             for q in np.unique(W.reg[sh]): regs[q].mem['last_shot']=T; regs[q].mem.setdefault('fire_t0',T)   # engaged from the first shot
@@ -996,7 +1008,7 @@ class Behavior:
             W.flash+=[(T,q) for q in sh]
             # muzzle height: by posture, or just over the bank / wall the man fires across (for the audio engine)
             mh=np.array((1.5,1.0,0.35))[W.post[sh]]; top=W.TER.front_top(pos[sh],W.face[sh]); mh=np.where(top>0.3,np.maximum(mh,np.minimum(top+0.3,2.2)),mh)
-            W.sound_many(np.where(W.weap[sh]==1,'musket','rifle'),pos[sh],W.face[sh],mh,W.reg[sh]); W.sound_many(np.full(int(hit.sum()),'impact'),pos[tj[hit]])
+            W.sound_many(self._sound_kind(W,sh),pos[sh],W.face[sh],mh,W.reg[sh]); W.sound_many(np.full(int(hit.sum()),'impact'),pos[tj[hit]])
             W.ENV.add_smoke(pos[sh,0],pos[sh,1],1.6)
         for j in set(newhit):
             W.cause=hitby.get(int(j),('musket',-1)); self.wound(W,j,T)
@@ -1033,6 +1045,31 @@ class Behavior:
         else:
             mem.update(state='FIRE',t_state=T,fire_c=mem['c']-h*10.0,placed=True,support=False,retro=True,contact=None)
             W.Cmd.log.append((T,f"{un.name}: the charge is checked"))
+    # ------------------------------------------------------------------ the individual weapon
+    def _wname(self,W,idx):
+        ids=list(self.E.WEAPON_IDS)+['']; return np.array(ids,object)[np.minimum(W.weap[idx],len(ids)-1)]
+    def _weapon_rate(self,W,idx):
+        """loading rate factor: the weapon itself (E.RPM_FACTOR) and fouling after E.FOUL[weapon] rounds"""
+        E=self.E; f=np.ones(len(idx)); RF=getattr(E,'RPM_FACTOR',{}); FO=getattr(E,'FOUL',{})
+        if not RF and not FO: return f
+        names=self._wname(W,idx)
+        for wn in set(names):
+            q=names==wn
+            f[q]*=RF.get(wn,1.0)
+            if wn in FO: f[q]/=1.0+np.maximum(0,W.nfired[idx[q]]-FO[wn])/E.FOUL_HALF
+        return f
+    def _misfire(self,W,idx,base):
+        """chance each pull misfires: flat for the percussion cap, rising as the flint wears (E.FLINT)"""
+        FL=getattr(self.E,'FLINT',None)
+        if FL is None: return np.full(len(idx),base)
+        n=W.nflint[idx].astype(float)
+        p=np.interp(n,[0,FL['n_lo'],FL['n_hi']],[FL['p_lo'],FL['p_lo'],FL['p_hi']])
+        p=p+np.maximum(0,n-FL['n_hi'])*(FL['p_hi']-FL['p_lo'])/(FL['n_hi']-FL['n_lo'])
+        if W.ENV.rain>0.2: p=p*FL['rain_x']
+        return np.minimum(p,FL['p_max'])
+    def _sound_kind(self,W,idx):
+        """'rifle' for rifled arms (rifle-musket, Baker), 'musket' for smoothbores - by the weapon's name"""
+        return np.where(np.char.find(self._wname(W,idx).astype(str),'rifle')>=0,'rifle','musket')
     def wound(self,W,j,T):
         """a man is hit: killed, incapacitated, knocked out or walking wounded; wounds set health and bleeding"""
         E=self.E; rng=W.rng; pos=W.pos; hs=E.HIT_SPLIT; WD=E.WOUND
@@ -1044,7 +1081,10 @@ class Behavior:
         # edged weapons a little under a quarter (BJMH 'Wounds and weapons in the Napoleonic War', French officers 1808-14);
         # sabre cuts, even to the head, usually healed (Larrey, via hroarr 'Wounds caused by the saber'). The other
         # outcomes keep their proportions.
-        lm={'roundshot':3.0,'shell':3.0,'canister':3.0,'sabre':0.23,'lance':0.23,'bayonet':0.23}.get(W.cause[0],1.0)
+        # The point kills more often than the edge (de Brack: 'Thrust, thrust ... you will throw to the ground all you
+        # touch', via Gevaert, Acta Periodica Duellatorum 2016; a cut 'much easier to survive', ibid.): no count found,
+        # THRUST_X ASSUMED.
+        lm={'roundshot':3.0,'shell':3.0,'canister':3.0,'sabre':0.23,'lance':0.23,'bayonet':0.23,'sword':0.23*THRUST_X}.get(W.cause[0],1.0)
         pk=min(0.75,hs['killed']*lm); r_=hs['killed']+(r_-pk)*(1-hs['killed'])/(1-pk) if r_>=pk else r_*hs['killed']/max(pk,1e-9)
         if W.cond[j]!=FIT or r_<hs['killed']:
             W.alive[j]=False; W.dead_t[j]=T; W.health[j]=0; W.bleed[j]=0; W.on_casualty(j,'killed')
@@ -1070,7 +1110,10 @@ class Behavior:
                     W.on_casualty(j,'recovered','unknown',-1)
         if W.reg[j]>=0:
             nb=np.nonzero((W.reg==W.reg[j])&up)[0]; nb=nb[np.hypot(*(pos[nb]-pos[j]).T)<6]
-            W.human.comrade_hit(W,nb[nb!=j])
+            # a man struck down by a cannon shot frightens those round him more than one hit by a ball: soldiers' fear
+            # of artillery against its share of casualties was 0.91, of infantry weapons 0.74 (Goldhamer, RAND RM-733,
+            # Korea POW interviews, via DTIC AD0632254 Table 10): DERIVED x1.23
+            W.human.comrade_hit(W,nb[nb!=j],mult=ART_FEAR if W.cause[0] in ('roundshot','shell','canister') else 1.0)
         if W.act[j]==1: W.act[j]=0                                # a straggler who is hit is no longer straggling
     def after_combat(self,W,T):
         E=self.E; pos=W.pos; sn=W.step_n; up=W.alive&(W.cond<=WALKW)

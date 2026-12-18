@@ -33,6 +33,7 @@ GUNS={
  'how55':    dict(rifled=False,range=1200,eff=640,canister=360,rpm=1.5,rpm_can=2.0,kinds=('shell','canister'),scatter=(0.015,0.04)),
  'how6in':   dict(rifled=False,range=1200,eff=640,canister=360,rpm=1.5,rpm_can=2.0,kinds=('shell','canister'),scatter=(0.015,0.04)),
 }
+THROW_R=3.0      # m: a shell bursting this close throws a man it strikes (ASSUMED)
 CANISTER_M=(50*YD,300*YD); CASE_M=(500*YD,1500*YD); CANISTER_BALLS=27; CASE_BALLS=60; SHELL_PIECES=8
 # what the balls do in battle, not on the proving ground: about half of canister balls hit in trials (Graves, 'Field
 # Artillery of the War of 1812', napoleon-series.org), trials 'proved to be optimistic' in battle, and a well-handled gun
@@ -270,7 +271,29 @@ class Artillery:
             # men lay down so that many shots went over) - PLACEHOLDER factors by posture standing/kneeling/prone
             # (roundshot: the posture was already applied man by man along its path)
             if W.alive[j] and (kind=='solid' or rng.random()<ART_POSTURE[int(W.post[j])]): W.behavior.wound(W,j,T); W.on_sound('impact',*pos[j])
+        self._throw(kind,hits,aim,hh,rng)
         W.cause=('unknown',-1)
+    def _throw(self,kind,hits,aim,hh,rng):
+        """bodies moved by the blow. A shell bursting on or beside a man throws him: a shell 'caught a Virginia gunner
+        between the shoulder blades and flung his lifeless body three feet into the air' (Fredericksburg; Taylor 2015 via
+        civilwarmed.org 'Supposed to be dead'); a man 'whirled about in the air like a feather, thrown to the ground on my
+        hands and knees' by a near burst lived (Vicksburg 1863, Wells diary via Civil War Monitor 'Narrow escapes').
+        Height up to ~0.9 m SOURCED (one case); THROW_R and the spread ASSUMED; distance 'several feet' read as 1-3 m.
+        A roundshot does not throw men into the air: a 6-pdr ball (2.8 kg, 439 m/s at the muzzle, Wikipedia 'M1841
+        6-pounder') that went through a file - one shot killed a captain and 25 men of the 40th (paperspast 1916) - gave
+        each man little of its momentum: a quarter of 2.8 kg x 300 m/s to a 70 kg man is 3 m/s, so he is knocked down
+        along the line of the shot, under a metre or so (DERIVED; the shares ASSUMED). Canister and case balls: no throw."""
+        W=self.W; pos=W.pos; cas=[j for j in set(hits) if (not W.alive[j]) or W.cond[j]>=2]
+        if not cas: return
+        if kind=='shell':
+            for j in cas:
+                d=float(np.hypot(*(pos[j]-aim)))
+                if d>THROW_R: continue
+                k=1-d/(THROW_R+1.0); v=pos[j]-aim; n=float(np.hypot(*v))
+                u=v/n if n>0.2 else np.array([math.cos(a:=rng.uniform(0,2*math.pi)),math.sin(a)])
+                W.throw(j,u,rng.uniform(1.0,3.0)*k,rng.uniform(0.3,0.9)*k)
+        elif kind=='solid':
+            for j in cas: W.throw(j,np.asarray(hh,float),rng.uniform(0.2,1.0),0.0)
     def _shelter(self,un,guns,T):
         """the gunners when enemy horsemen come at the guns. Waterloo: the guns on the ridge were to hold their fire till the
         cavalry approached, fire canister, then the gunners retired into the squares (Waterloo Association, 'French cavalry

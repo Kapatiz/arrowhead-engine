@@ -91,11 +91,11 @@ class Human:
         if unseen is not None: k=k*np.where(unseen,self.H['unseen_mult'],1.0)
         if mult is not None: k=k*mult
         np.add.at(W.supp,idx,k); W.supp[idx]=np.minimum(W.supp[idx],1.0); W.last_supp[idx]=W.T
-    def comrade_hit(self,W,idx):
+    def comrade_hit(self,W,idx,mult=1.0):
         idx=np.asarray(idx,int)
         if len(idx)==0: return
-        W.supp[idx]=np.minimum(1.0,W.supp[idx]+self.H['supp_comrade']/W.nerve[idx])
-        W.morale[idx]-=self.H['morale_comrade']/W.nerve[idx]; W.last_supp[idx]=W.T
+        W.supp[idx]=np.minimum(1.0,W.supp[idx]+mult*self.H['supp_comrade']/W.nerve[idx])
+        W.morale[idx]-=mult*self.H['morale_comrade']/W.nerve[idx]; W.last_supp[idx]=W.T
     def fallen(self,W,j,T):
         """a man has gone down incapacitated: perhaps one or two comrades carry him off"""
         H=self.H; r=W.reg[j]

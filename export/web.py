@@ -228,6 +228,9 @@ def main():
     from battlesim.render.clip import captions
     lp = os.path.join(run, 'log.txt')
     meta['captions'] = [dict(t=float(t), text=txt) for t, txt in (captions(lp, W._t0()) if os.path.exists(lp) else [])]
+    # bodies thrown by a shell burst or knocked along by a roundshot (World.throw): t, man, x0, y0, x1, y1, apex m, duration s
+    meta['flights'] = [[round(a, 2), int(b), round(c, 2), round(d, 2), round(e, 2), round(f, 2), round(g, 2), round(h, 2)]
+                       for a, b, c, d, e, f, g, h in getattr(W, 'flights', [])]
     json.dump(meta, open(os.path.join(out, 'meta.json'), 'w'))
     bg = cv2.imread(spec['map']['background']); ppm = spec['map']['bg_ppm']
     bg = cv2.resize(bg, None, fx=1.0 / ppm, fy=1.0 / ppm, interpolation=cv2.INTER_AREA)

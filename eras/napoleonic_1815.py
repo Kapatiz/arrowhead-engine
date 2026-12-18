@@ -58,12 +58,36 @@ AIM_CONSP_SKIRM=0.08
 FIRE_STANDING=True        # line infantry fired standing: the Reglement's men stand upright, platoon officer on the right
                           # flank (weaponsandwarfare, 'Infantry Tactics and Combat'); a two-rank volley needs no kneeling
                           # front rank (kneeling was the old three-rank practice). SOURCED (secondary)
+# Baker rifle (95th, KGL light battalions; a battalion's 'rifles' share in the battle file). Ezekiel Baker put 32 of 34
+# shots into a man-shaped target at 100 yd and 22 of 24 at 200 yd; at the Woolwich trial (Feb 1800) 11 of 12 shots went
+# into a 6 ft circle at 300 yd; sighted for 100 and 200 yd, 'could be used with effect up to 300 yards' (Willoughby
+# Verner, via American Rifleman 'The Baker Rifle at Waterloo'; Wikipedia 'Baker rifle'). The Ordnance board reckoned
+# its effective range about 150 yd against under 100 for the musket (Blumberg, Warfare History Network).
+# DERIVED: the inventor's scores x0.7, the ratio of ordinary soldiers to a well-handled rifle-musket at 100 yd in the
+# 1855 trials (17/39 vs 30/48, eras/weapons_1862.py); 300 yd: 11/12 x the share of a 6 ft circle a man covers (~0.35,
+# ASSUMED) x0.7. Beyond 300 yd ASSUMED nil. The man-shaped target makes these lower bounds against a formed line.
+TRIAL_BY_WEAPON={'musket':TRIAL_HITS,
+                 'rifle_baker':[(0,0.75),(91,0.66),(183,0.64),(274,0.23),(366,0.0)]}
 def hits_per_round(w,d,target_frac):
-    d=np.asarray(d,float); xs=[a for a,_ in TRIAL_HITS]; ys=[b for _,b in TRIAL_HITS]
+    t=TRIAL_BY_WEAPON.get(w,TRIAL_HITS)
+    d=np.asarray(d,float); xs=[a for a,_ in t]; ys=[b for _,b in t]
     return np.interp(d,xs,ys)*BATTLE_FACTOR*target_frac
 WEAPON_IDS=['musket','rifle_baker']
 RPM_BASE=2.0; RPM_CLOSE=2.5                         # NPS: two or three shots a minute
+# a trained soldier fired three rounds a minute with the musket, a rifleman about two (Wikipedia 'Rifled musket'; Baker
+# himself averaged two a minute, henrykrank 'A brief history of the Baker rifle'): the rifle loads at 2/3 the rate
+RPM_FACTOR={'rifle_baker':2/3}                      # DERIVED
 MISFIRE=dict(dry=1/6,rain=1/3)                      # 1777 French musket ~1 in 6; rain PLACEHOLDER
+# the flint wears: British issue was one new flint to each 20 rounds (Wikipedia 'Flintlock mechanism'); a flint grew
+# unreliable after about 10 shots and few worked past 30 (Shooting UK 'The gun that defeated Napoleon'); the British
+# reckoned in 1834 one misfire in 6.5 shots all told (via civilwartalk 'Misfire rate'). So: misfires p_lo up to n_lo
+# strikes, rising to p_hi at n_hi, the mean over a 20-strike flint = 1/6.5 (SOURCED mean, shape DERIVED from the
+# 10/30 shot statements, p_hi ASSUMED). A man whose worn flint fails changes it (ASSUMED 30 s, a new flint screwed in).
+FLINT=dict(n_lo=10,n_hi=20,p_lo=0.097,p_hi=0.35,p_max=0.8,change_at=20,change_s=30.0,rain_x=2.0)
+# fouling: the musket ball was made much smaller than the bore so it went down a dirty barrel (Wikipedia 'Musket'); a
+# rifle's patched ball did not - fouling 'made them steadily more difficult to load' (Wikipedia 'Rifled musket'). Onset
+# and slowing as in the 1860s profile (eras/musket_1860s.py FOUL)
+FOUL={'rifle_baker':15}; FOUL_HALF=25.0
 FIRE_ARC_DEG=60.0         # formed troops fire within this angle of their front (PLACEHOLDER)
 HOLD_FIRE_INF=90.0; HOLD_FIRE_CAV=35.0              # hold the volley until cavalry ~30 m (sourced); infantry PLACEHOLDER
 HALT_M=80.0; HOLD_FIRE_M=90.0
