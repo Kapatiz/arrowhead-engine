@@ -200,7 +200,7 @@ class Behavior(MusketBehavior):
         win,lose=(un,o) if a>=b else (o,un)
         lc=lose.mem['c']; lh=lose.mem['h']
         lose.mem.update(state='RALLY',t_state=T,rally_pt=lc-lh*C['rally_back'] if lose.mem.get('state')!='RALLY' else lose.mem.get('rally_pt',lc-lh*C['rally_back']))
-        mm=self._fit_men(W,lose); W.morale[mm]=np.minimum(W.morale[mm],0.45)
+        mm=self._fit_men(W,lose); W.morale[mm]=np.minimum(W.morale[mm],0.45); lose.mem['beaten_t']=T
         win.mem.update(state='MELEE',t_state=T,tgt=lose.id,blow=(lose.rid,'front',False))
         W.Cmd.log.append((T,f"{lose.name} gives way before {win.name}"))
         W.on_sound('clash',*lose.mem['c'],reg=win.rid); W.on_sound('shout',*win.mem['c'],reg=win.rid,sub='cheer')
@@ -382,13 +382,16 @@ class Behavior(MusketBehavior):
         und=getattr(W,'under',None)
         if und is not None and und.any(): inf=inf[~und[inf]|(rng.random(len(inf))<0.25)]
         if len(inf)==0: return
-        tr=cKDTree(pos[inf])
+        inf_all=inf
         # horsemen riding back to rally or running do not turn to fight: the losers of a cavalry fight are cut down
         # from behind (du Picq: the losses fall in the flight)
-        flee=np.array([W.regs[r].mem.get('state') in ('RALLY','ROUT') if r>=0 else False for r in W.reg[cav]])
+        flee=np.array([W.regs[r].mem.get('state') in ('RALLY','ROUT') and T-W.regs[r].mem.get('beaten_t',-1e9)<90 if r>=0 else False for r in W.reg[cav]])
         for sd in (0,1):
             hm=cav[(W.side[cav]==sd)&~flee]
             if len(hm)==0: continue
+            inf=inf_all[W.side[inf_all]!=sd]                 # only the other side's men (own troopers would fill the nearest slots)
+            if len(inf)==0: continue
+            tr=cKDTree(pos[inf])
             reach=np.array([C['reach'].get(W.regs[W.reg[x]].mem['spec'].get('cav_type','hussar'),2.0) for x in hm])
             dq,iq=tr.query(pos[hm],k=3,distance_upper_bound=float(reach.max()))
             for a,(drow,irow) in enumerate(zip(dq,iq)):

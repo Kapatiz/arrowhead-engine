@@ -88,6 +88,13 @@ def main():
             for gi in f.get('gflash',[]):                       # muzzle flash
                 a=float(f['gf'][gi])/127*math.pi; mx=f['gx'][gi]/10+math.cos(a)*3.2; my=f['gy'][gi]/10+math.sin(a)*3.2
                 ctx.arc(mx,my,max(1.2,4.0/s),0,2*math.pi); ctx.set_source_rgba(1,0.85,0.35,1); ctx.fill()
+        # civilians: gray (in the cellar = not drawn; killed = dark gray dot)
+        if 'cx' in f and len(f['cx']):
+            cxp=f['cx']/10.0; cyp=f['cy']/10.0; cf=f['cf'].astype(np.float32)/127*np.pi; cs=f['cs']
+            up_=np.nonzero(cs<=2)[0]
+            if len(up_): style.draw(ctx,s,cxp,cyp,cf,up_,(0.55,0.55,0.55),1.0,1.0)
+            for i in np.nonzero(cs==4)[0]:
+                ctx.arc(cxp[i],cyp[i],max(0.3,1.2/s),0,2*math.pi); ctx.set_source_rgba(0.25,0.25,0.25,1); ctx.fill()
         # officers (larger) and riders
         for sd in (0,1):
             idx=np.nonzero(vis&alive&(cond<2)&((role==1)|(role==2))&(side==sd))[0]

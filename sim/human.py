@@ -195,7 +195,7 @@ class Human:
         from battlesim.sim.perception import known
         for un in W.regs:
             mem=un.mem
-            if mem.get('arm')!='infantry' or mem.get('formation') in ('square','rally') or mem.get('state') in (None,'ROUT'): continue
+            if mem.get('arm')!='infantry' or mem.get('formation') in ('square','rally','rear_about') or mem.get('state') in (None,'ROUT'): continue
             if 'h' not in mem or 'c' not in mem: continue
             m=un.men[W.fit(un.men)]
             if len(m)<20: continue

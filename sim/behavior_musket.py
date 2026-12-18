@@ -451,7 +451,21 @@ class Behavior:
             lost=1-float(W.fit(un.men).mean()); mc=float(W.morale[m].mean()); cs=mem.get('cohesion_state',0)
             W.backstep[un.men]=(st=='GIVE')
             mem['inc']=mem.get('inc',np.zeros(2))*math.exp(-DT/30)
-            if W.skirm[un.men].any() and (st not in ('ADV','WAIT') or mem.get('formation')!='line'): W.skirm[un.men]=False
+            if W.skirm[un.men].any() and (st not in ('ADV','WAIT','HOLD') or (st!='HOLD' and mem.get('formation')!='line')): W.skirm[un.men]=False
+            if st=='HOLD' and sn%32==(un.rid*3)%32 and mem.get('arm')=='infantry' and not mem.get('support'):
+                # a regiment holding a wall, road or bank keeps skirmishers out in front until the enemy's main line
+                # comes on: at Fredericksburg the gunners on Marye's Heights 'looking over the stone wall ... saw our
+                # skirmishers' falling back before the attack (Washington Artillery narrative, hathi.library.illinois.edu).
+                # Distances as for the attack (SKIRM_AHEAD); PLACEHOLDER
+                en=np.nonzero(W.alive&(W.cond==FIT)&(W.side!=un.side)&(W.role==PRIVATE)&~W.skirm&~W.captured&(W.arm==0))[0]
+                if len(en):
+                    rel=W.pos[en]-mem['c']; ahead=rel@mem['h']; lat=np.abs(rel@mem['l'])
+                    dd=ahead[(ahead>0)&(lat<300)]; dmin=float(dd.min()) if len(dd) else 1e9
+                    have=W.skirm[un.men].any(); close=max(E.HOLD_FIRE_M,E.HALT_M)+E.SKIRM_AHEAD+40.0
+                    if not have and close<dmin<getattr(E,'SKIRM_DEF_FAR',900.0) and not mem.get('skirm_def_done'):
+                        self._skirmishers(W,un); mem['skirm_def_done']=True; W.Cmd.log.append((T,f'{un.name} sends its skirmishers out'))
+                    elif have and dmin<=close:
+                        W.skirm[un.men]=False; W.Cmd.log.append((T,f'{un.name}: skirmishers fall back on the line'))
             if mem.get('arm')=='artillery': continue                      # batteries: sim/artillery.py
             if getattr(self,'skip',None) and self.skip(un): continue
             if st=='WAIT':
@@ -760,11 +774,14 @@ class Behavior:
             if st=='CHARGE': W.speed[m]=self.pace(un,'double')*W.pace[m]*np.minimum(1,pl[:,0]/0.8+1)
             if sk.any(): W.speed[m[sk]]=np.maximum(W.speed[m[sk]],vq*1.6)
         elif st=='HOLD':
-            tg=W.abs_tgt[m]; ok=~np.isnan(tg[:,0])
+            tg=W.abs_tgt[m].copy(); ok=~np.isnan(tg[:,0])
+            sk=W.skirm[m]&ok
+            if sk.any(): tg[sk]=tg[sk]+h[None]*(E.SKIRM_AHEAD+W.jit[m[sk],1][:,None]*4)   # out in front of the wall
             if ok.any():
                 pull=tg[ok]-pos[m[ok]]; pl=np.hypot(pull[:,0],pull[:,1])
                 W.want[m[ok]]=pull/(pl[:,None]+1e-6); W.speed[m[ok]]=np.minimum(E.ADV_SPEED*1.3,pl*2)
-                pin=m[ok][pl<0.6]; W.C.pinned[pin]=1
+                pin=m[ok][(pl<0.6)&~W.skirm[m[ok]]]; W.C.pinned[pin]=1
+                W.C.pinned[m[sk]]=0
         elif st=='ROUT':
             back=-h; d_=back[None]+W.rng.normal(0,0.35,(len(m),2)); W.want[m]=d_/np.linalg.norm(d_,axis=1)[:,None]; W.speed[m]=2.6
         elif st=='RALLY':

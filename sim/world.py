@@ -147,6 +147,8 @@ class World:
         self.roles=Roles(self)
         from battlesim.sim.wounds import Wounds
         self.wounds=Wounds(self); self.wound_rows=[]
+        from battlesim.sim.civilians import Civilians
+        self.civ=Civilians(self)                       # townspeople and farm families (drawn gray; sim/civilians.py)
     # ================================================================== codes for every unit and every man
     LEVEL_SLOT={'army':None,'wing':0,'corps':0,'division':1,'brigade':2,'regiment':3,'battery':3}
     def assign_codes(self,spec):
@@ -414,6 +416,7 @@ class World:
         self.ENV.update(T,DT); self.TER.apply_weather(self.ENV.wetness,self.ENV.snow)
         if self.step_n%5==0: self.ENV.step_smoke(5*DT)
         if self.step_n%8==3: self._raise_dust(8*DT)
+        if self.step_n%8==5 and getattr(self,'civ',None) is not None: self.civ.step(self.T,8*DT)
         self.want[:]=0; self.speed[:]=0
         # ---- historical orders from the battle file
         while self.script and self.script[0]['t']<=T:
@@ -535,6 +538,7 @@ class World:
                unh=np.nonzero(self.roles.unhorsed)[0].astype(np.int32) if getattr(self,'roles',None) is not None else np.zeros(0,np.int32))
         if (self.step_n//self.REC_EVERY)%2==0:
             sm=self.ENV.smoke; r['smoke']=np.clip(cv2.resize(sm,(sm.shape[1]//2,sm.shape[0]//2),interpolation=cv2.INTER_AREA)*40,0,255).astype(np.uint8)
+            if getattr(self,'civ',None) is not None and self.civ.n: r.update(self.civ.record())
             du=getattr(self.ENV,'dust',None)
             if du is not None: r['dust']=np.clip(cv2.resize(du,(du.shape[1]//2,du.shape[0]//2),interpolation=cv2.INTER_AREA)*40,0,255).astype(np.uint8)
         self.records.append(r); self.flash=[f for f in self.flash if T-f[0]<0.3]
