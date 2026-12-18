@@ -76,7 +76,11 @@ def hits_per_round(w,d,target_frac):
     d=np.asarray(d,float); xs=[a for a,_ in t]; ys=[b for _,b in t]
     return np.interp(d,xs,ys)*BATTLE_FACTOR*target_frac
 WEAPON_IDS=['musket','rifle_baker']
-RPM_BASE=2.0; RPM_CLOSE=2.5                         # NPS: two or three shots a minute
+RPM_BASE=1.0; RPM_CLOSE=1.25                        # NPS: two or three shots a minute at drill; in a firefight
+                                                     # the battalions here fired about 1 a minute and hit 4 men a minute
+                                                     # between two 500-man battalions, twice Griffith's 1.65 for two
+                                                     # 400-man regiments (eras/weapons_1862.py [GRIF], which fits the
+                                                     # 1860s rate at 0.3 a minute). Halved 2026-12-18 (was 2.0/2.5)
 # a trained soldier fired three rounds a minute with the musket, a rifleman about two (Wikipedia 'Rifled musket'; Baker
 # himself averaged two a minute, henrykrank 'A brief history of the Baker rifle'): the rifle loads at 2/3 the rate
 RPM_FACTOR={'rifle_baker':2/3}                      # DERIVED

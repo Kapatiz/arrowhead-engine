@@ -115,8 +115,8 @@ TARGETS={
    ('loss moderate (5-35%)',lambda r: 0.05<=_down(_inf(r)[0])<=0.35,0.6,'44th: ~138 of 463 down over the whole day (Wikipedia OOB); band PLACEHOLDER'),
  ],
  'firefight_1815':[
-   ('a regiment\'s fire hits about one or two men a minute (0.5-3 on each side while the firefight lasts)',lambda r: _hpm(r) is not None and all(0.5<=x<=3.0 for x in _hpm(r)),0.6,
-    'Griffith (Battle Tactics of the Civil War, via Grossman, On Killing): a Napoleonic or Civil War regiment of 200-1,000 men firing at an exposed enemy regiment hit only one or two men a minute; firefights went on until exhaustion or nightfall. Band around his figure ASSUMED'),
+   ('two regiments in a firefight hit about one to four men a minute between them (0.8-4 while it lasts)',lambda r: _hpm(r) is not None and 0.8<=sum(_hpm(r))<=4.0,0.6,
+    'Griffith, Battle Tactics of the Civil War: 1.65 casualties a minute for two 400-man regiments in the open at the opening range (eras/weapons_1862.py [GRIF]); via Grossman, On Killing: a regiment firing at an exposed regiment hit one or two men a minute. Band spans the two readings'),
    ('the lines open fire at short range (50-150 m)',lambda r: _line_dist(r) is not None and 50<=_line_dist(r)<=150,0.8,
     'short-range musketry (Wikipedia, Napoleonic tactics); band PLACEHOLDER'),
    ('hundreds of rounds per casualty (50-1000)',lambda r: _rpc(r) is not None and 50<=_rpc(r)<=1000,0.8,
@@ -127,8 +127,8 @@ TARGETS={
     'Muir: morale decided infantry fights; threshold PLACEHOLDER'),
  ],
  'firefight_1862':[
-   ('a regiment\'s fire hits about one or two men a minute (0.5-3 on each side while the firefight lasts)',lambda r: _hpm(r) is not None and all(0.5<=x<=3.0 for x in _hpm(r)),0.6,
-    'Griffith (Battle Tactics of the Civil War, via Grossman, On Killing): a Napoleonic or Civil War regiment of 200-1,000 men firing at an exposed enemy regiment hit only one or two men a minute; firefights went on until exhaustion or nightfall. Band around his figure ASSUMED'),
+   ('two regiments in a firefight hit about one to four men a minute between them (0.8-4 while it lasts)',lambda r: _hpm(r) is not None and 0.8<=sum(_hpm(r))<=4.0,0.6,
+    'Griffith, Battle Tactics of the Civil War: 1.65 casualties a minute for two 400-man regiments in the open at the opening range (eras/weapons_1862.py [GRIF]); via Grossman, On Killing: a regiment firing at an exposed regiment hit one or two men a minute. Band spans the two readings'),
    ('firefight range about 100 yards (median 50-150 m)',lambda r: _med_dist(r) is not None and 50<=_med_dist(r)<=150,0.8,
     'Hess, Civil War Infantry Tactics: average combat range just under 100 yards'),
    ('long, indecisive firefight (>=5 min of firing)',lambda r: _fire_minutes(r)>=5,0.7,'Griffith, Battle Tactics of the Civil War: firefights that rarely achieved decisive results'),

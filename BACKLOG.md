@@ -11,6 +11,9 @@ F. (2026-12-18) Musketry lethality, both eras, against Griffith's 1-2 men hit a 
    firefight_1815/1862) and hundreds of rounds per hit. 1815 hit 5-8 a minute at 1% a shot: BATTLE_FACTOR 0.03 ->
    0.009 (~0.3% a shot). 1862 sits at 0.2-1.2 a minute (3/6) - at or under the low end; Rosecrans 145 shots a
    casualty (0.7%) vs the model's ~0.5%, so if anything the 1860s rate of fire is low. Not changed yet.
+   Later: eras/weapons_1862.py already fits the 1860s to Rosecrans and Griffith's 1.65 casualties a minute for two
+   400-man regiments; the check now uses that (0.8-4 a minute between two regiments). 1815 was 4+ a minute at ~1 round
+   a man a minute: RPM_BASE/CLOSE halved to 1.0/1.25 (drill 2-3, NPS; sustained battle rate lower, as fitted for 1862).
 S. (2026-12-18) Speed: the same 120 s of the post_reserve fight went from 34.7 s to 16.1 s. The C crowd step cleared a
    grid of 0.44 m cells over the whole map (7 million cells, 7 ms a step) - cells are now at least 2 m (0.5 ms); the
    officers' placement called np.percentile four times per company per step; morale contagion and near-miss fear were
