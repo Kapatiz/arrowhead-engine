@@ -122,3 +122,7 @@
   Wommersom). Bossu Wood cleared by Jerome and retaken by the Guards.
 - Rorke's Drift: about 18:00 the defenders drew back from the hospital end behind the biscuit-box barricade across the
   yard (Chard's report; Wikipedia).
+- Ammunition: at Hougoumont a driver of the Royal Waggon Train (probably Pte Joshua Brewer) took a tumbril of musket
+  ammunition to the farm late in the day (account quoted at ageofrevolution.org; Wikipedia 'Hougoumont'); the Waterloo
+  Uncovered digs suggest the route along the hollow way was mostly under cover. La Haye Sainte: Baring's men, out of
+  rifle ammunition, told him they would stand by him but must have ammunition (Baring's account); the farm fell.

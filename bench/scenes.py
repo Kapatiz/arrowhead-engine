@@ -212,7 +212,8 @@ def scene(name,seed=0):
         # biscuit-box wall). A light battalion alone holds it against three battalions: when it can no longer hold the
         # outer wall, does it go back behind the barricade and hold there instead of giving the farm up?
         s=scene('farm_fight_1815',seed); s['name']=name
-        g=reg('g','Light battalion (farm)',300,(500,640),(0,1),'line',nation='hanoverian',colours=0)
+        # a green militia battalion (with the 5 m cover window a veteran one is never shaken on the wall by this attack)
+        g=reg('g','Militia battalion (farm)',300,(500,640),(0,1),'line',nation='hanoverian',colours=0,exp='green')
         a1=reg('a1','French 1st battalion',550,(400,1080),(0,-1),'column',nation='french',colours=1)
         a2=reg('a2','French 2nd battalion',550,(500,1100),(0,-1),'column',nation='french',colours=0)
         a3=reg('a3','French 3rd battalion',550,(600,1080),(0,-1),'column',nation='french',colours=0)

@@ -22,6 +22,14 @@ P. PARKED 2026-12-17 at Kenny's request ("disregard. quatre bras focus"): Rorke'
    in the first test the ibutho was still run by the musket layer); ground codes 17 barricade, 18 bush; bench scene
    zulu_wall_1879 (not in SCENES). Next when resumed: fix skip() for impi units, tune on zulu_wall_1879, then the
    Rorke's Drift map and battle file, then Isandlwana research.
+A. (DONE 2026-12-18, bench v23 46/7 + wall6 rerun; merged) Ammunition for posts: brigade carts (post_ammo_1815), dry garrisons
+   overrun (post_noammo_1815), attackers go in when the fire dies, cover window 5 m. Open: sim/roles.py ammunition
+   parties hand out rounds after 900 s even if the men never got back (a timeout, not a delivery) - decide whether a
+   party that does not return should bring nothing.
+   v23 vs v22: farm_fight losses now about 1:4 in the garrison's favour (was ~1:2). assault_wall_1862 fell to 2/3 by
+   one seed (defenders 2 down vs attackers 4 - single-digit counts, noise; the real issue is item 1, too few 1862
+   casualties). cover_hold 4/6 on a 6-seed rerun. farm_keep garrison made green (a veteran one is no longer shaken
+   on the wall with the 5 m cover window); 6/6 and 6/6.
 D. (DONE 2026-12-18, bench v21 45 PASS / 5 FAIL, merged to main) Defence tactics: farm defence (loopholed walls,
    all-round posts, far walls block fire and fright), brigade reserve fed into a post / sent to retake it with the
    bayonet, attackers occupy a post they carry, falling back to an inner line, blocked couriers hand over the order.

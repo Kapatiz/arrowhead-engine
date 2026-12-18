@@ -231,3 +231,17 @@ adds a description ("lost his right arm to a roundshot") and a projected fate fr
   Hougoumont: orchard and garden given up, the buildings held). When to go back is ASSUMED.
 - Couriers: a rider held up by the ranks or a wall short of the colonel hands the order over after 8 s within 40 m
   (ASSUMED). Before, a courier could sit behind a battalion inside a farm for seven minutes.
+- Ammunition for a post: a brigade holding a post with carts (HOLD params ammo_carts=N) sends one forward when the
+  garrison's median pouch is down to 6 rounds (POST_AMMO_LOW, ASSUMED), at most one every 5 minutes; it fills each
+  man's pouch by 30 rounds (ASSUMED). Hougoumont: the north gate kept open for ammunition; a Royal Waggon Train driver
+  took a tumbril of musket ammunition down to the farm. Shown as a rider; the cart itself is not drawn.
+- A battalion whose men are mostly out of rounds gives way to a charge whatever its mood, and attackers within
+  charging distance of a line whose fire has died away for a minute (men out of rounds) go in with the bayonet:
+  La Haye Sainte fell about 18:30 when its ammunition was gone (Baring: 'we must have ammunition').
+- A unit's own ammunition parties (sim/roles.py) can be switched off (spec ammo_supply=False) for a garrison with no
+  wagons to send to.
+
+## Cover depth (core/terrain.py cover_factor)
+- Cover is looked for out to 5 m in front of a man (was 3.5 m): the second rank 4 m behind a 6 ft wall is as hidden
+  from a firer 40 m off as the man at the wall. Before, the second rank of a farm garrison stood in full view, drew
+  the fire and the fright, and the garrison broke in about 15 minutes with 5% losses.
