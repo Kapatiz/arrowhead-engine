@@ -43,3 +43,46 @@ cross-checked against other accounts where noted. Disagreements are kept, not re
 - exact positions (period plans: Siborne, Alison atlas, De Bas & Wommersom maps)
 - 44th rear-rank incident account; 42nd mistaken-identity claim (not found yet)
 - French arrival times of Foy and Jerome; artillery positions (22-gun battery, Gemioncourt heights)
+
+## Positions (added 2026-12-17; map labels: crossroads (1710,464), Gemioncourt (1728,1592), Bossu Wood (600,1320),
+## Materne pond (2790,1520), Grand Pierrepont (380,2600), Piraumont (2960,2040); roads: Brussels road enters the top
+## edge at x~1807, Nivelles road at x~830 running SE to the crossroads, Charleroi road leaves the bottom at x~1600)
+Allied, 14:00 (Perponcher's 2nd Netherlands Division, Prince of Orange; about 6,832 infantry and 16 guns - Siborne):
+- line of outposts: Bossu Wood on the right, across the high road in front of Gemioncourt, left on Piraumont and the
+  Materne pond (Osprey blog, Dutch account); the line about 2,000 paces south of the crossroads (van Uythoven,
+  napoleon-series 'Stevenart').
+- four battalions right of Quatre Bras, two on the Charleroi road at Gemioncourt, three in reserve near the crossroads;
+  light troops in Piraumont and Pierrepont (napoleon-series ch. 3).
+- 27th Jagers between Gemioncourt and Piraumont, guarding the bridge by the Materne pond (napoleonistyka); 5th Militia
+  in Gemioncourt (Siborne); 7th Line by Gemioncourt (Benno's forum diorama - weak).
+- Stevenart's foot battery: four guns and two howitzers just west of Gemioncourt; Bijleveld's horse battery to its left
+  and slightly in front (van Uythoven); napoleonistyka: Bijleveld 5 guns on a small hill + 3 in the rear near Quatre
+  Bras, Stevenart 6 guns between the wood and Gemioncourt + 2 near the SW corner of the wood; jemimafawr: Bijleveld on
+  the high ground east of Gemioncourt. All vehicles withdrawn behind Quatre Bras.
+French, 14:00 (Ney: 16,189 infantry, 1,729 cavalry, 38 guns - Siborne):
+- Bachelu advances on Piraumont (with Pire's cavalry, between the Bois de la Hutte and the road - Houssaye); Foy up the
+  Charleroi road from the 'fonds de Gemioncourt', one column on the road, another to its right (Houssaye); Jerome's
+  Soye brigade into the Bossu Wood, later.
+- five batteries between Gemioncourt and Piraumont (napoleonistyka); 22-gun battery by 14:00 (Wikipedia) - site not found.
+Reinforcements:
+- Picton (5th Div) about 14:30-14:45 (Siborne) / 15:00 (Wikipedia) by the Brussels road; turned left at Quatre Bras
+  and lined the Namur road, banks 10-15 ft high (79th records). Kempt's and Pack's brigades in front, Best's
+  Hanoverians second line, Rettberg's and Rogers's batteries (Siborne). 79th the extreme left, 92nd the right posted
+  in front of Quatre Bras on the Namur road (79th records; Siborne); 1/95th sent toward Piraumont, into small farmhouses
+  along the Namur road (Siborne; warfarehistorynetwork); seven battalions then drawn up about 500 m south of the
+  crossroads (warhistory.org); Kempt's 28th, 32nd, 79th pushed south of the road with Pack to their right rear
+  (lifeofwellington).
+- van Merlen's light cavalry from Nivelles about 15:00; charged ~15:30, thrown back, pursued nearly to Quatre Bras.
+- Brunswick Corps ~15:30-16:00 by the Brussels road; part posted between the Charleroi road and the Bossu Wood; the
+  Duke killed near the isolated house on the Charleroi road (Siborne).
+- Alten's 3rd Div (Halkett's and Kielmansegge's brigades) about 17:00 by the Nivelles road (Siborne: Kielmansegge came
+  up the Nivelles road; Wikipedia: Alten from Nivelles at 17:00). Halkett first into the rye in front of the Namur road,
+  then between the Bossu Wood and the Charleroi road (Siborne); the 69th detached to the left to support Pack
+  (lifeofwellington; imuc); 33rd and 73rd toward the wood, 30th on the open ground left, nearest Quatre Bras (imuc).
+  Lloyd's battery between the Charleroi road and the wood, later in front of Quatre Bras right of the road; Cleeves on
+  the left of the road; Kuhlmann's KGL horse battery at the Nivelles road junction (Siborne).
+- 69th: forming square when told to reform column and deploy (Siborne citing the Prince of Orange - DISPUTED); the
+  cuirassiers, hidden by high corn in a hollow, rolled up its flank and took a colour (Siborne).
+- Guards (Cooke) about 18:30 by the Nivelles road to the extreme right; clear the wood (Siborne).
+- 'long after sunset' Wellington's advance; at night the Allied line from the south end of the wood past the
+  inclosures south of Piraumont, Gemioncourt in the centre (Siborne). Fighting stops ~21:00 (Wikipedia).

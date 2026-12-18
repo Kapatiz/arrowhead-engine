@@ -155,6 +155,75 @@ class World:
         self.wounds=Wounds(self); self.wound_rows=[]
         from battlesim.sim.civilians import Civilians
         self.civ=Civilians(self)                       # townspeople and farm families (drawn gray; sim/civilians.py)
+        self._stage(spec)                              # troops that come onto the field later (node 'arrive')
+    # ================================================================== troops arriving during the battle
+    STAGE_OFF=2600.0          # m beyond the map edge where troops not yet arrived wait (out of sight and range)
+    def _stage(self,spec):
+        """A node of the order of battle with arrive=dict(t='15:00', road=[(x,y),...], gap_s=..., via='Brussels road')
+        comes onto the map by that road: its first point on the map edge, the second giving the direction inward.
+        Until then all its men (regiments, batteries, commanders and their riders) wait off the map, inactive, out of
+        sight and out of range. Its regiments and batteries come in one after another in the order of the battle
+        file, each its column's length (at 1.3 m/s, plus gap_s) after the one before (ASSUMED order of march), placed
+        as they stood in the file (formation kept) with their head on the road just inside the edge."""
+        self.staged=np.zeros(self.N,bool); self.arrivals=[]
+        def walk(node):
+            if node.get('arrive'): self._stage_node(node)
+            for c in node.get('children',[]): walk(c)
+        for side in spec['forces']:
+            for n in side: walk(n)
+        self.arrivals.sort(key=lambda a:a['t'])
+    def _subtree(self,un):
+        out=[un]
+        for c in un.children: out+=self._subtree(c)
+        return out
+    def _stage_node(self,node):
+        A=node['arrive']; t0=clock(A['t'])-self._t0(); road=np.asarray(A['road'],float)
+        e=road[0]; d=road[1]-road[0]; d=d/np.linalg.norm(d); l=np.array([-d[1],d[0]])
+        top=self.units[node['id']]; t=t0; k=0
+        cmd=[]
+        for u in self._subtree(top):
+            if u.level in ('regiment','battery'):
+                rid=getattr(u,'rid',None)
+                idx=np.nonzero(self.reg==rid)[0] if rid is not None else np.asarray(u.men,int)
+                if len(idx)==0: continue
+                P=self.pos[idx]; c=np.median(P,0); h0=np.asarray(u.mem.get('h',d),float); h0=h0/np.linalg.norm(h0)
+                ang=math.atan2(d[1],d[0])-math.atan2(h0[1],h0[0]); ca,sa=math.cos(ang),math.sin(ang)
+                rel=P-c; rel=np.c_[rel[:,0]*ca-rel[:,1]*sa,rel[:,0]*sa+rel[:,1]*ca]
+                depth=float(np.ptp(rel@d))+4.0
+                cin=e+d*(depth/2+3.0)
+                off=e-d*(self.STAGE_OFF+200.0*k)
+                self.C.px[idx]=(off+rel)[:,0]; self.C.py[idx]=(off+rel)[:,1]; self.staged[idx]=True
+                u.mem['staged']=True
+                self.arrivals.append(dict(t=t,unit=u,idx=idx,rel=rel,cin=cin,h=d,via=A.get('via','road'),node=node['id']))
+                if u.level=='battery' and getattr(self,'art',None) is not None:
+                    for gi in u.mem.get('gun_ids',[]):
+                        gn=self.art.g[gi]; gn['_rel']=self._rot(gn['pos']-c,ca,sa); gn['pos']=off+gn['_rel']
+                        for v in gn.get('vehicles',[]): v['_rel']=self._rot(np.asarray(v['pos'],float)-c,ca,sa); v['pos']=off+v['_rel']
+                t+=depth/1.3+A.get('gap_s',30.0); k+=1
+            else:
+                cmd+=[o for o in u.officers]+list(u.mem.get('riders',[]))
+        if cmd:                              # the commanders ride in with the head of the column
+            cmd=np.array(sorted(set(cmd)),int); P=self.pos[cmd]; c=np.median(P,0); rel=P-c
+            off=e-d*(self.STAGE_OFF-100.0)
+            self.C.px[cmd]=(off+rel)[:,0]; self.C.py[cmd]=(off+rel)[:,1]; self.staged[cmd]=True
+            self.arrivals.append(dict(t=t0,unit=top,idx=cmd,rel=np.clip(rel,-15,15),cin=e+d*25.0+l*12.0,h=d,via=A.get('via','road'),node=node['id']))
+    @staticmethod
+    def _rot(v,ca,sa): v=np.asarray(v,float); return np.array([v[0]*ca-v[1]*sa,v[0]*sa+v[1]*ca])
+    def _arrive(self,T):
+        while self.arrivals and self.arrivals[0]['t']<=T:
+            a=self.arrivals.pop(0); u=a['unit']; idx=a['idx']; P=a['cin']+a['rel']
+            self.C.px[idx]=P[:,0]; self.C.py[idx]=P[:,1]; self.staged[idx]=False
+            self.C.vx[idx]=0; self.C.vy[idx]=0; self.face[idx]=math.atan2(a['h'][1],a['h'][0])
+            if u.level in ('regiment','battery'):
+                u.mem['staged']=False; u.mem['c']=np.asarray(a['cin'],float); u.mem['h']=np.asarray(a['h'],float)
+                u.mem['l']=np.array([-a['h'][1],a['h'][0]]); u.mem['fire_c']=u.mem['c'].copy()
+                if u.level=='battery' and getattr(self,'art',None) is not None:
+                    for gi in u.mem.get('gun_ids',[]):
+                        gn=self.art.g[gi]; gn['pos']=a['cin']+gn['_rel']; gn['face']=math.atan2(a['h'][1],a['h'][0])
+                        for v in gn.get('vehicles',[]): v['pos']=a['cin']+v['_rel']
+                self.Cmd.log.append((T,f"{u.name} comes up by the {a['via']}"))
+            else:
+                u.mem['arrived_t']=T
     # ================================================================== codes for every unit and every man
     LEVEL_SLOT={'army':None,'wing':0,'corps':0,'division':1,'brigade':2,'regiment':3,'battery':3}
     def assign_codes(self,spec):
@@ -424,6 +493,7 @@ class World:
         if self.step_n%8==3: self._raise_dust(8*DT)
         if self.step_n%8==5 and getattr(self,'civ',None) is not None: self.civ.step(self.T,8*DT)
         self.want[:]=0; self.speed[:]=0
+        if getattr(self,'arrivals',None): self._arrive(T)
         # ---- historical orders from the battle file
         while self.script and self.script[0]['t']<=T:
             o=self.script.pop(0)
@@ -456,6 +526,8 @@ class World:
         self._reaction(T)
         # ---- move
         up=self.alive&(self.cond<=WALKW)
+        if getattr(self,'staged',None) is not None and self.staged.any():
+            up=up&~self.staged; self.want[self.staged]=0; self.speed[self.staged]=0
         C.active[:]=up.astype(np.uint8)
         pos=self.pos
         if self.step_n%4==0:
@@ -586,6 +658,7 @@ class World:
             rows[k,0]=len(f); rows[k,1]=(~al[m]).sum(); rows[k,2]=(al[m]&((cd[m]==WALKW)|(cd[m]==INCAP))&~cap[m]).sum()
             rows[k,3]=(al[m]&(cd[m]==KO)).sum(); rows[k,4]=cap[m].sum(); rows[k,5]=(act[f]>0).sum()
             st=u.mem.get('state','WAIT'); rows[k,6]=self.STATE_NAMES.index(st) if st in self.STATE_NAMES else -1
+            if u.mem.get('staged'): rows[k,:]=np.nan; rows[k,6]=-2; continue     # not yet on the field
             rows[k,7]=u.mem.get('cohesion_state',0); fm=u.mem.get('formation','line'); rows[k,8]=self.FORM_NAMES.index(fm) if fm in self.FORM_NAMES else -1
             if len(f):
                 P=pos[f]; c=np.median(P,0); rows[k,9:11]=c

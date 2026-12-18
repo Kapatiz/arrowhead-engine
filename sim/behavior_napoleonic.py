@@ -247,7 +247,7 @@ class Behavior(MusketBehavior):
         E=self.E; C=E.CAV; pos=W.pos; DT=W.DT
         for un in W.regs:
             mem=un.mem
-            if mem.get('arm')!='cavalry': continue
+            if mem.get('arm')!='cavalry' or mem.get('staged'): continue
             st=mem.setdefault('state','WAIT'); m=self._fit_men(W,un)
             if len(m)==0: continue
             # the horses' wind: the gallop spends it, a walk or a halt gives it back. A charge faster than about 20 km/h

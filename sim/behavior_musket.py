@@ -20,6 +20,7 @@ Rules (approved with the user, Dec 2026):
 import math, numpy as np
 from scipy.spatial import cKDTree
 from battlesim.core.geometry import Polyline, unit
+from battlesim.core.terrain import MAN_H
 
 FIT,WALKW,INCAP,KO=0,1,2,3
 PRIVATE,OFFICER,RIDER,COLORS=0,1,2,3
@@ -83,6 +84,15 @@ class Behavior:
                 if mem.get('formation')=='column' and NP.get('column_halt_m'):
                     # the column means to close: it makes for a point column_halt_m short of the objective
                     mem['halt_m']=NP['column_halt_m']; mem['fire_c']=line.point(s,sgn*NP['column_halt_m'])
+                # an objective inside a wood is not fired at from the open: the attackers go in, skirmishers first
+                # with formed supports behind them, and the fight is at short range among the trees (woods and
+                # built-up ground were fought for in skirmish order by small groups - Waterloo and Ligny examples,
+                # thenapoleonicwars.net; Jerome's men going into the Hougoumont wood with skirmishers first,
+                # napoleon-series 'Hougoumont'). Distances and the larger skirmish share ASSUMED.
+                tp=line.point(s,0.0)
+                if int(W.TER.at(W.TER.G,tp[0],tp[1]))==8:
+                    mem.update(into_wood=True,halt_m=getattr(E,'WOOD_HALT_M',15.0)); mem['fire_c']=line.point(s,sgn*mem['halt_m'])
+                    if not mem.get('skirm_done'): self._skirmishers(W,un,share=getattr(E,'WOOD_SKIRM_SHARE',0.3)); mem['skirm_done']=True
                 if not mem.get('skirm_done'): self._skirmishers(W,un); mem['skirm_done']=True
             else:
                 mem.update(state='ADV',retro=True,support=True,ordered_support=True)
@@ -135,10 +145,10 @@ class Behavior:
         new=Polyline(P+f*offs[kb]); new._snapped=True
         W.Cmd.log.append((T,f'{un.name} takes post along the cover {abs(offs[kb]):.0f} m {"forward" if offs[kb]>0 else "back"} of its line'))
         return new
-    def _skirmishers(self,W,un):
+    def _skirmishers(self,W,un,share=None):
         E=self.E; m=self._fit_men(W,un); fr=m[np.abs(W.sloty[m])<0.1]
-        if len(fr)==0: fr=m
-        ns=max(6,int(E.SKIRM_SHARE*len(un.men))); pick=fr[np.linspace(0,len(fr)-1,min(ns,len(fr))).astype(int)]
+        if len(fr)==0 or (share or 0)>0.2: fr=m
+        ns=max(6,int((E.SKIRM_SHARE if share is None else share)*len(un.men))); pick=fr[np.linspace(0,len(fr)-1,min(ns,len(fr))).astype(int)]
         W.skirm[pick]=True; hw=max(10.0,len(m)/E.RANKS*E.FILE_SPACING/2)
         W.skx[pick]=(np.linspace(-hw,hw,len(pick))+W.rng.normal(0,3,len(pick))).astype(np.float32)
     def _refuse_in_feature(self,W,un):
@@ -469,7 +479,7 @@ class Behavior:
                         self._skirmishers(W,un); mem['skirm_def_done']=True; W.Cmd.log.append((T,f'{un.name} sends its skirmishers out'))
                     elif have and dmin<=close:
                         W.skirm[un.men]=False; W.Cmd.log.append((T,f'{un.name}: skirmishers fall back on the line'))
-            if mem.get('arm')=='artillery': continue                      # batteries: sim/artillery.py
+            if mem.get('arm')=='artillery' or mem.get('staged'): continue   # batteries: sim/artillery.py; not yet arrived
             if getattr(self,'skip',None) and self.skip(un): continue
             if st=='WAIT':
                 # a line waiting for the enemy covers itself with a screen of skirmishers (its light or flank companies)
@@ -965,7 +975,12 @@ class Behavior:
                     # where the ball comes from: from the flank or from behind it frightens more (du Picq; McQuie)
                     v=pos[sh[k_]]-pos[lst]; v=v/np.maximum(np.linalg.norm(v,axis=1)[:,None],1e-6)
                     fa=W.slotface[lst]; cosr=v[:,0]*np.cos(fa)+v[:,1]*np.sin(fa)
-                    dirm.append(np.where(cosr>0.5,1.0,np.where(cosr>-0.5,ff,rf)))
+                    dm_=np.where(cosr>0.5,1.0,np.where(cosr>-0.5,ff,rf))
+                    # a ball passing a man behind a wall, a bank or among trees frightens him less than one in the
+                    # open: target cover is listed among the variables of suppression (Fire Suppression Symposium,
+                    # DTIC ADA081134), no figure given - COVER_FEAR ASSUMED: at full cover the fright is halved
+                    cfm=W.TER.cover_factor(pos[lst],np.repeat(pos[sh[k_]][None],len(lst),0),np.array(MAN_H)[W.post[lst]])
+                    cf_=getattr(E,'COVER_FEAR',0.0); dirm.append(dm_*(1-cf_+cf_*cfm))
             if near: W.human.near_miss(W,np.concatenate(near),np.concatenate(nfl),mult=np.concatenate(dirm))
             p=np.zeros(len(sh))
             INT=W.spec.get('fire_intensity',(1.0,1.0))[sd]

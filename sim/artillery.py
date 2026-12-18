@@ -104,6 +104,7 @@ class Artillery:
         for un in W.units.values():
             if un.level!='battery': continue
             mem=un.mem; guns=[self.g[i] for i in mem['gun_ids']]
+            if mem.get('staged'): continue                                   # not yet on the field
             o=un.order
             if o is not None and o.kind=='DEPLOY' and mem.get('deploy_t')!=o.issued_t:
                 mem.update(deploy_t=o.issued_t,state='LIMBERED',dest=np.array(o.objective,float),

@@ -152,6 +152,36 @@ def scene(name,seed=0):
         return _spec(name,'musket_1860s',[[d],[a]],
                      [dict(t=0,kind='HOLD',to='d',objective=[(350,660),(650,660)]),
                       dict(t=0,kind='ATTACK',to='a',objective=[(350,660),(650,660)])],900,wall=(250,540,750))
+    if name=='wood_fight_1815':
+        # a Nassau battalion holding a line 30 m inside the south edge of a wood (tall trees, undergrowth, paths: the
+        # Bossu Wood); a French regiment of two battalions comes at it across 450 m of open ground. Wood and built-up
+        # ground were held by men in skirmish order, small groups; attackers sent skirmishers into a wood with formed
+        # supports behind (thenapoleonicwars.net forum, Waterloo examples - weak). Does the fight inside the wood go on
+        # at short range, the attackers losing their order, rather than lines volleying as in the open?
+        d=reg('d','Nassau battalion (wood)',800,(500,560),(0,1),'line',nation='nassau',colours=1)
+        a1=reg('a1','French 1st battalion',600,(420,1080),(0,-1),'column',nation='french',colours=1)
+        a2=reg('a2','French 2nd battalion',600,(600,1080),(0,-1),'column',nation='french',colours=0)
+        s=_spec(name,'napoleonic_1815',[[d],[dict(id='fb',name='French brigade',level='brigade',commander='Soye',children=[a1,a2])]],
+                [dict(t=0,kind='HOLD',to='d',objective=[(330,570),(670,570)]),
+                 dict(t=0,kind='ATTACK',to='fb',objective=[(330,570),(670,570)])],1200)
+        G=s['map']['G']; G[200:600,250:750]=8                    # the wood: south edge at y=600
+        return s
+    if name=='farm_fight_1815':
+        # a militia battalion holding a walled farm (yard 60 x 50 m inside a 2 m wall, buildings along its north side,
+        # an orchard to the south) on open ground; two French battalions come at it (Gemioncourt: the 5th Militia held
+        # the farm, which was lost, retaken and lost again - Wikipedia citing De Bas & Wommersom; Hougoumont: attackers
+        # met devastating fire as they broke cover, napoleon-series). The farm's south wall faces the attack.
+        d=reg('d','Militia battalion (farm)',450,(500,640),(0,1),'line',nation='netherlands',colours=1,exp='new-ish')
+        a1=reg('a1','French 1st battalion',550,(430,1080),(0,-1),'column',nation='french',colours=1)
+        a2=reg('a2','French 2nd battalion',550,(570,1080),(0,-1),'column',nation='french',colours=0)
+        s=_spec(name,'napoleonic_1815',[[d],[dict(id='fb',name='French brigade',level='brigade',commander='Gauthier',children=[a1,a2])]],
+                [dict(t=0,kind='HOLD',to='d',objective=[(472,664),(528,664)]),
+                 dict(t=0,kind='ATTACK',to='fb',objective=[(440,664),(560,664)])],1200)
+        G=s['map']['G']
+        G[613:617,470:530]=12                                     # farm buildings along the north side of the yard
+        G[664:666,470:530]=14; G[615:666,470:472]=14; G[615:666,528:530]=14   # yard walls: south, west, east
+        G[666:720,460:540]=10                                     # orchard south of the wall
+        return s
     if name=='zulu_wall_1879':
         # a company with Martini-Henrys behind a 4 ft mealie-bag wall on a low ledge; an ibutho of 600 comes at it from
         # 450 m, with bush 100 m in front of the wall to fall back into (Rorke's Drift, first rush: checked within 50 yd
@@ -213,7 +243,7 @@ def scene(name,seed=0):
 
 SCENES=['square_cav','line_cav_flank','rally_cav','rear_about','firefight_1815','firefight_1862','assault_wall_1862','artillery_open','artillery_ridge',
         'succession_square','lane_misread','lane_hold','column_vs_line_1815','artillery_column',
-        'cover_hold_1862','cover_attack_wall_1862','reverse_slope_1815','conceal_crops_1815','guns_squares_1815','flank_attack_1862','cav_reserve_1815']
+        'cover_hold_1862','cover_attack_wall_1862','reverse_slope_1815','conceal_crops_1815','guns_squares_1815','flank_attack_1862','cav_reserve_1815','wood_fight_1815','farm_fight_1815']
 
 # ---------------------------------------------------------------------------------------------------------------
 def background(spec,path,ppm=2.0):

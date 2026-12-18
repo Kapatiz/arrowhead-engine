@@ -7,6 +7,14 @@ Never touch the audio engine (battle-audio.js, drums, narration): write an "AUDI
 Run the full bench at least once per batch; a change that turns a PASS into a FAIL is fixed or reverted.
 
 ## Open (top first)
+Q. PARKED 2026-12-17 ("disregard quatre bras"): Quatre Bras prerequisites, partly done.
+   Done: arrivals during the battle (World._stage/_arrive: node arrive=dict(t, road, via, gap_s); tested on the QB map);
+   positions research appended to battles/quatre_bras/TIMELINE.md; attacks on a wood go in (into_wood, WOOD_HALT_M 40,
+   skirmishers first); bench scenes wood_fight_1815 and farm_fight_1815 added to SCENES (no TARGETS yet).
+   Found: with COVER_FEAR 0.5 (fright from near misses halved at full cover) the wood's defenders held and repulsed
+   2:1 as in the sources; left OFF (0.0) until a full bench run. farm_fight_1815: the militia broke from the yard wall
+   in about 8 minutes with few losses and the French walked in - farm defence needs work (loopholed walls, buildings
+   as strongpoints). Not started: speed-up of the step, the three open bench failures.
 P. PARKED 2026-12-17 at Kenny's request ("disregard. quatre bras focus"): Rorke's Drift and Isandlwana (1879).
    Done so far: research/rorkes_drift_sources.md; eras/zulu_1879.py (Martini-Henry battle hit rates and rates of fire
    after Knight/Whitehouse, Zulu firearms, assegai kill share from Rorke's Drift); sim/behavior_zulu.py (draft ibutho
