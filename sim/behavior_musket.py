@@ -596,8 +596,12 @@ class Behavior:
                     # the enemy in front has stopped firing (out of cartridges): the attackers see the fire die away
                     # and go in (La Haye Sainte about 18:30 - erenow/Barbero, Wikipedia). 60 s ASSUMED.
                     lf_=getattr(W,'last_fire_t',None)
-                    silent=bool(er) and lf_ is not None and all(T-float(lf_[W.regs[r].men].max())>60.0 and
-                                                               float((W.ammo[W.regs[r].men[W.fit(W.regs[r].men)]]<=0).mean() if W.fit(W.regs[r].men).any() else 1)>=0.5 for r in er)
+                    def _dead_fire(r):
+                        fm_=W.regs[r].men[W.fit(W.regs[r].men)]
+                        if len(fm_)==0: return True
+                        # a few men still firing the odd round they found do not keep the fire up (10% ASSUMED)
+                        return float(((T-lf_[fm_])<60.0).mean())<0.1 and float((W.ammo[fm_]<=0).mean())>=0.5
+                    silent=bool(er) and lf_ is not None and all(_dead_fire(r) for r in er)
                     if k.sum()>=10 and (k.sum()<1.3*len(m) or storm) and (wav or after_volley or storm or silent):
                         if self.ahead_y(W,un,float(np.median(y[k])))is None and (after_volley or storm or silent or W.rng.random()<0.25*(0.5+un.traits['aggression'])):
                             mem.update(state='CHARGE',t_state=T,charges=mem.get('charges',0)+1,charge_to=pos[en[k]].mean(0),charge_from=mem['c'].copy(),
