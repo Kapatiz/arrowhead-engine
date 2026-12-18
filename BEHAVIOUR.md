@@ -208,3 +208,26 @@ adds a description ("lost his right arm to a roundshot") and a projected fate fr
 - A wall is manned at the usual file spacing; men beyond what its length takes stand back 8-16 m as a reserve inside.
 - Near misses frighten in proportion to how exposed a man is (COVER_FEAR 1.0, ASSUMED: was 0.5 for the woods): a
   man fully behind a loopholed wall feels about a seventh of the fright of one in the open.
+- A wall, house or barricade further off between the firer and a man also takes the fright out of a ball passing
+  him (SOLID_FEAR 0.15, the loophole share, ASSUMED): before, the men on the inside of a farm's south wall were
+  frightened by balls fired from beyond its east wall that could never come near them.
+
+## Defending a post (command/doctrine_musket.py _post_reserve; bench post_reserve_1815, post_retake_1815, farm_keep_1815)
+- A brigade holding a post keeps a battalion back (HOLD params reserve=[...]). The brigadier feeds it into the post once
+  the post is attacked in earnest (its men firing two minutes, POST_FEED_MIN, ASSUMED) or sooner if the garrison is
+  shaken or has lost 15% (ASSUMED). Hougoumont was fed again and again while the attacks went on; La Haye Sainte got
+  several hundred men. params feed=False keeps the reserve out.
+- If the garrison is driven out, he sends the reserve to retake the post at once. A brigadier who can see the post
+  himself (within 400 m, ASSUMED) acts on what he sees, not on a report. The reserve goes straight in to charging
+  distance and in with the bayonet without waiting for the men inside to waver (ATTACK params storm=True): the
+  Coldstream reserve companies at Hougoumont's north gate; Gemioncourt and the Bossu Wood retaken.
+- Men who have just carried a post are in disorder among the yards and buildings: for two minutes (POST_DISORDER_S,
+  ASSUMED) a bayonet charge throws them out whatever their mood.
+- A battalion that drives a garrison out of a post goes in and holds it from the inside (La Haye Sainte, taken about
+  18:30, was held by the French), rather than going back to its old line.
+- A post with an inner line (HOLD params inner=[...]: a barricade across the yard, the buildings) is not given up
+  when its outer wall can no longer be held: the battalion, wavering on the outer line, goes back behind the inner
+  one and holds there (Rorke's Drift: the withdrawal to the biscuit-box wall about 18:00, Chard; La Haye Sainte and
+  Hougoumont: orchard and garden given up, the buildings held). When to go back is ASSUMED.
+- Couriers: a rider held up by the ranks or a wall short of the colonel hands the order over after 8 s within 40 m
+  (ASSUMED). Before, a courier could sit behind a battalion inside a farm for seven minutes.

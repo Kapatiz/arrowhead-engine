@@ -12,6 +12,21 @@ TARGETS={
     'La Haye Sainte: about 400 KGL held nearly five hours against repeated attacks until their ammunition ran out (historynewsnetwork, Simms; Wikipedia); Hougoumont held nine hours (warfarehistorynetwork). Gemioncourt (a militia battalion) was lost, retaken and lost (Wikipedia). Window and odds ASSUMED'),
    ('behind the walls it loses far fewer men than the attackers (ratio <=0.5)',lambda r: _cover_ratio(r) is not None and _cover_ratio(r)<=0.5,0.6,
     'Hougoumont: the first assault from the wood cost the French about 1,500 men to the Guards firing from behind the garden wall (Oxford Waterloo 200; weaponsandwarfare). Ratio ASSUMED'),],
+ 'post_reserve_1815':[
+   ('the brigadier feeds his reserve into the post before the garrison gives way',lambda r: _fed_before_break(r),0.6,
+    'Hougoumont was reinforced again and again while the attacks went on - the Coldstream, then Adam\'s and H. Halkett\'s men (napoleon-series \'Hougoumont\'; warhistory.org); La Haye Sainte got several hundred more men (erenow, Barbero). Pass rate ASSUMED'),
+   ('the reinforced post holds 25 minutes after the first shot against three battalions',lambda r: _held_for(r,0,1500),0.6,
+    'Hougoumont held all day against the better part of two divisions, fed with fresh companies (warfarehistorynetwork). Window and odds ASSUMED'),],
+ 'post_retake_1815':[
+   ('when the garrison is driven out the reserve is sent to retake the post within 2 minutes',lambda r: _retake_sent(r,120),0.6,
+    'Hougoumont: three companies of the Coldstream held in reserve behind the farm were sent at once against the French who had got in at the north gate (napoleon-series \'Hougoumont\'; HistoryNet). Delay ASSUMED'),
+   ('the post is taken back at least once',lambda r: any(e[1]==0 for e in r.get('post_events',[])),0.6,
+    'Gemioncourt was lost, retaken and lost; Bossu Wood was cleared and retaken by the Guards (Wikipedia Quatre Bras; De Bas & Wommersom). Pass rate ASSUMED'),],
+ 'farm_keep_1815':[
+   ('pressed on its outer wall, the garrison goes back behind the inner barricade',lambda r: bool((_reg(r,'(farm)') or {}).get('fell_inner')),0.6,
+    'Rorke\'s Drift: about 18:00 the defenders drew back from the hospital end behind the biscuit-box wall across the yard (Chard\'s report; Wikipedia). Pass rate ASSUMED'),
+   ('with its inner line it still holds the farm 25 minutes after the first shot (alone, against three battalions)',lambda r: _held_for(r,0,1500),0.6,
+    'Rorke\'s Drift held from the inner line until the Zulus drew off; La Haye Sainte and Hougoumont gave up orchard and garden and held the buildings (Wikipedia; napoleon-series). Window ASSUMED'),],
  'wood_fight_1815':[
    ('a battalion holding a wood is not driven out by twice its number within 15 minutes of the first shot',lambda r: _held_for(r,0,900),0.6,
     'Bossu Wood: the Nassauers held the wood from about 14:00 until Jerome cleared it after 16:15 (napoleon-series ch. 3; Wikipedia). Hougoumont copse: lost to the first attack of a whole division (weaponsandwarfare). Window and odds ASSUMED'),
@@ -152,6 +167,22 @@ def _first_rally(r):
     return best[1] if best else -1
 def _down_side(r,sd):
     g=[x for x in r['regs'] if x['side']==sd]; return sum(x['n']-x['fit'] for x in g)/max(sum(x['n'] for x in g),1)
+def _reg(r,key):
+    g=[x for x in r['regs'] if key in x['name']]; return g[0] if g else None
+def _gave_t(g):
+    t=[t for t,s in g['states'] if s in ('ROUT','RETIRE','GIVE')]; return min(t) if t else None
+def _fed_before_break(r):
+    g=_reg(r,'(farm)'); res=_reg(r,'Reserve')
+    if not g or not res: return False
+    fed=[t for t,k in res.get('tasks',[]) if k=='REINFORCE']; gt=_gave_t(g)
+    return bool(fed) and (gt is None or fed[0]<gt)
+def _retake_sent(r,win):
+    g=_reg(r,'(farm)'); res=_reg(r,'Reserve')
+    if not g or not res: return False
+    gt=_gave_t(g)
+    if gt is None: return True
+    at=[t for t,k in res.get('tasks',[]) if k=='ATTACK' and t>=gt]
+    return bool(at) and at[0]-gt<=win
 def _held_for(r,sd,win):
     if r['t_first_shot'] is None: return True
     ends=[t for g in _inf(r) if g['side']==sd for t,s in g['states'] if s in ('ROUT','RETIRE','GIVE')]

@@ -134,7 +134,7 @@ class Doctrine:
         res=[r for r in regs if r.id in order.params.get('reserve',[])]
         if res and kind=='HOLD':
             regs=[r for r in regs if r not in res]
-            un.mem.update(reserves=[r.id for r in res],post=seg,garrison=[r.id for r in regs],reserve_used=[])
+            un.mem.update(reserves=[r.id for r in res],post=seg,garrison=[r.id for r in regs],reserve_used=[],feed=order.params.get('feed',True))
         w=np.array([W.unit_strength(r) for r in regs],float); cut=np.r_[0,np.cumsum(w)/w.sum()]*seg.length
         cs=[seg.project(W.unit_centre(r)[None])[0][0] for r in regs]; regs=[r for _,r in sorted(zip(cs,regs),key=lambda x:x[0])]
         for r,s0,s1 in zip(regs,cut[:-1],cut[1:]): C.send(W,Order(kind,r.id,un.id,seg.sub(s0,s1)),T)
@@ -147,9 +147,15 @@ class Doctrine:
         if not free: return
         seg=un.mem['post']
         for gid in un.mem['garrison']:
-            rep=un.reports.get(gid)
-            if not rep: continue
-            st=rep[1]
+            # a brigadier who can see his post himself does not wait for a report to know its men are running out of
+            # it (POST_SEE_M ASSUMED); further off he goes by the reports
+            g=C.u(gid); cm=un.cmdr
+            if cm>=0 and W.alive[cm] and np.hypot(*(W.pos[cm]-W.unit_centre(g)))<getattr(self.E,'POST_SEE_M',400.0):
+                st=W.unit_status(g)
+            else:
+                rep=un.reports.get(gid)
+                if not rep: continue
+                st=rep[1]
             lost=st.get('state') in ('ROUT','RALLY','RETIRE') or st.get('strength',1)<=5
             # fed in once the post is attacked in earnest (its men have been firing a while), or sooner if it is shaken
             # or losing men: Hougoumont's garrison was fed again and again while the attacks went on, not after it
@@ -159,7 +165,7 @@ class Doctrine:
             if lost:
                 r=free.pop(0); un.mem['reserve_used'].append(r)
                 C.send(W,Order('ATTACK',r,un.id,seg,params=dict(storm=True),note=f'retake the post from which {C.u(gid).name} was driven'),T); return
-            if pressed:
+            if pressed and un.mem.get('feed',True):
                 r=free.pop(0); un.mem['reserve_used'].append(r)
                 C.send(W,Order('REINFORCE',r,un.id,seg,note=f'into the post to support {C.u(gid).name}'),T); return
     def brigade_reinforce(self,W,C,un,order,T):

@@ -105,6 +105,8 @@ class Behavior:
             seg=o.objective if isinstance(o.objective,Polyline) else Polyline(o.objective)
             if k=='HOLD': seg=self._snap_to_cover(W,un,seg,T)
             m=self._fit_men(W,un); sgn=-1.0 if float(mem['h']@seg.normal(seg.length/2))>0 else 1.0   # our side = behind the way we face
+            if 'side' in o.params: sgn=float(o.params['side'])     # a post taken from the enemy is held from its inside
+            if o.params.get('inner') is not None: mem['inner']=o.params['inner']
             ranks=o.params.get('ranks',2) if k=='HOLD' else 4
             # a wall is manned file by file at the usual spacing: men beyond what the wall's length takes stand back
             # as a reserve inside (a farm's garrison - the rest in the yard and buildings), not packed onto the wall
@@ -613,6 +615,21 @@ class Behavior:
             # -- initiative on the flank
             if st=='FIRE' and mem.get('task')=='ATTACK' and not mem.get('flank_tried') and un.traits['initiative']>0.7 and sn%240==(un.rid*13)%240 and T-mem.get('fire_t0',T)>120:
                 self.flank_initiative(W,un,T); mem['flank_tried']=mem.get('flank',False)
+            # -- falling back to the inner line: a post with a keep behind it (HOLD params inner=[...]) is not given
+            #    up when its outer walls can no longer be held - the men go back behind the inner barricade or into the
+            #    buildings and hold there (Rorke's Drift: about 18:00 Chard drew the men back from the hospital end to
+            #    the biscuit-box wall across the yard, Wikipedia/Chard's report; La Haye Sainte and Hougoumont: the
+            #    defenders gave up the orchard and garden and held the buildings - Wikipedia, napoleon-series). When:
+            #    the officers take the men back while they still obey - the battalion shaken on the outer line with
+            #    the enemy close up to it, or wavering whatever (ASSUMED). Behind the inner line, with the walls on its
+            #    flanks, it is a post again: held or lost, not given up a few paces at a time.
+            if st=='HOLD' and mem.get('inner') is not None and not mem.get('fell_inner') and sn%16==(un.rid*5)%16 and \
+               (cs>=2 or (cs>=1 and self._enemy_line_in_front(W,un,m,E.CHARGE_RANGE) is not None)):
+                from battlesim.command.hierarchy import Order
+                inner=mem['inner']; mem['fell_inner']=True
+                self.assign(W,un,Order('HOLD',un.id,'',inner,params=dict(ranks=2)),T)
+                mem.update(fell_inner=True,all_round=True,keep=True); mem.pop('inner',None)
+                W.Cmd.log.append((T,f'{un.name} falls back to the inner line')); st=mem['state']
             # -- breaking
             sq=mem.get('formation') in ('square','rally') and mem.get('formed_frac',0)>0.8
             role='defender' if (st=='HOLD' or sq) else 'attacker'
@@ -753,6 +770,20 @@ class Behavior:
                 # the chargers cheer and catch their breath a moment before they follow (ASSUMED 3 s)
                 if T-mem['t_state']>3.0: mem['c']=c+to/max(dd,1e-6)*min(dd,self.pace(un,'quick')*DT)
                 if dd<3 or T-mem['t_state']>75:
+                    tp=mem.pop('took_post',None)
+                    held=getattr(W,'posts_held',None)
+                    if held is None: held=W.posts_held={}
+                    if tp is not None and held.get(id(tp[0]),-1) in (-1,un.rid) or (tp is not None and W.regs[held[id(tp[0])]].mem.get('state')!='HOLD'):
+                        # a battalion that has driven the garrison out of a farm or walled post goes in and holds it
+                        # (La Haye Sainte, taken about 18:30, was held by the French; Gemioncourt changed hands
+                        # three times - each side kept what it took). The way in and the facing from its walls.
+                        from battlesim.command.hierarchy import Order
+                        held[id(tp[0])]=un.rid
+                        self.assign(W,un,Order('HOLD',un.id,'',tp[0],params=dict(side=tp[1],ranks=2)),T)
+                        mem.update(took_t=T,task='HOLD',pursuit=False,charge_to=None)
+                        W.Cmd.log.append((T,f'{un.name} goes into the post it has taken'))
+                        if not hasattr(W,'post_events'): W.post_events=[]
+                        W.post_events.append((round(T,1),int(un.side),un.name)); return
                     mem.update(state='RETIRE',t_state=T,ret_to=mem.get('charge_from',c).copy(),return_line=True)
                     W.Cmd.log.append((T,f'{un.name} goes back to its old line'))
             else:
@@ -1099,7 +1130,13 @@ class Behavior:
             e=W.regs[r]; em=e.men[W.fit(e.men)]
             if len(em)==0 or e.mem.get('formation') in ('square',): continue
             theirs=float(W.morale[em].mean())
-            if e.mem.get('cohesion_state',0)>=1 or theirs<mine-0.15:
+            # men who have just carried a post are in disorder among the buildings and yards: a counter-attack that
+            # comes in before they are sorted out throws them out again (Hougoumont's north gate, closed by the
+            # Coldstream reserve; Gemioncourt and Bossu Wood retaken). POST_DISORDER_S ASSUMED.
+            fresh_post=T-e.mem.get('took_t',-1e9)<getattr(self.E,'POST_DISORDER_S',120.0)
+            if e.mem.get('cohesion_state',0)>=1 or theirs<mine-0.15 or fresh_post:
+                if e.mem.get('all_round') and e.mem.get('feature') is not None:
+                    mem['took_post']=(e.mem['feature'],e.mem.get('side',1.0))
                 e.mem.update(state='ROUT',t_state=T); W.morale[em]=np.minimum(W.morale[em],0.3); W.C.pinned[em]=0; W.abs_tgt[em]=np.nan
                 W.Cmd.log.append((T,f'{e.name} gives way before the bayonets of {un.name}')); W.on_sound('shout',*W.unit_centre(e),reg=e.rid,sub='panic')
                 gave.append(e)

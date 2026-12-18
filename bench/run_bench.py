@@ -92,7 +92,7 @@ def run_one(args):
     sdl=W.stats.get('shot_d',([],[]))
     shot_d=[float(np.median(x)) if len(x) else None for x in sdl]
     out=dict(scene=scene_name,seed=seed,wall_s=round(time.time()-t0,1),T=round(W.T,1),shots=W.stats['shots'],hits=W.stats['hits'],shot_d=shot_d,
-             t_first_shot=t_first,dist_first_shot=dist_first,centre_dist=cen_d,ragged_m=(float(np.median(rag)) if rag else None),regs=[])
+             t_first_shot=t_first,dist_first_shot=dist_first,centre_dist=cen_d,ragged_m=(float(np.median(rag)) if rag else None),regs=[],post_events=list(getattr(W,'post_events',[])))
     for u in W.regs:
         m=u.men; al=W.alive[m]; cd=W.cond[m]
         r=dict(name=u.name,side=int(u.side),arm=u.mem.get('arm'),n=int(len(m)),fit=int(W.fit(m).sum()),killed=int((~al).sum()),
@@ -101,7 +101,7 @@ def run_one(args):
                charges=int(u.mem.get('charges',0)),colours_lost=int(sum(1 for k in range(2) if u.mem.get(f'colour_{k}_lost'))),
                inside_max=inside_max[u.rid],formation=u.mem.get('formation'),line_fire_t0=u.mem.get('line_fire_t0'),
                line_fire_dist=u.mem.get('line_fire_dist'),given=u.mem.get('given'),stragglers=int((W.act[m]==1).sum()),
-               carriers=int((W.act[m]==2).sum()),final_state=u.mem.get('state'),final_cohesion=u.mem.get('cohesion_state'))
+               carriers=int((W.act[m]==2).sum()),final_state=u.mem.get('state'),fell_inner=bool(u.mem.get('fell_inner')),final_cohesion=u.mem.get('cohesion_state'))
         # synchrony: share of a battalion's men who start moving in the same second (within a 20 s window round each peak)
         ms=set(m.tolist()); ts=np.array([t for t,j in starts if j in ms])
         if len(ts)>=30:

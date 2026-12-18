@@ -22,6 +22,12 @@ P. PARKED 2026-12-17 at Kenny's request ("disregard. quatre bras focus"): Rorke'
    in the first test the ibutho was still run by the musket layer); ground codes 17 barricade, 18 bush; bench scene
    zulu_wall_1879 (not in SCENES). Next when resumed: fix skip() for impi units, tune on zulu_wall_1879, then the
    Rorke's Drift map and battle file, then Isandlwana research.
+D. (2026-12-17, branch wip-defence until the full bench passes) Defence tactics: farm defence (loopholed walls,
+   all-round posts, far walls block fire and fright), brigade reserve fed into a post / sent to retake it with the
+   bayonet, attackers occupy a post they carry, falling back to an inner line, blocked couriers hand over the order.
+   Benches: post3 4/4 checks 3/3; keep3 pending. Open: a garrison's own inner reserve rushing intruders man by man
+   (Hougoumont north gate) is covered only at battalion level; the farm loss ratio check is 1/3 (defenders' fire at
+   40 m is ~0.9% a shot - check BATTLE_FACTOR at close range against a source).
 0. (DONE 2026-12-17, research/weapons_sources.md) Individual weapons: fouling, flint wear, Baker rifle curve and rate,
    thrust vs cut, fear by weapon, bodies thrown by shells. Left open: carbines and pistols (researched, not modelled -
    no casualty figures; 0c), THRUST_X and the fouling slow-down are ASSUMED until a count is found.

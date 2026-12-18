@@ -110,3 +110,15 @@
 -> shell bursting within 3 m (ASSUMED) of a man it strikes down: thrown away from the burst 1-3 m, up to 0.9 m high
    (SOURCED height, spread ASSUMED); roundshot: knocked 0.2-1 m along the shot (DERIVED). Canister, case and musket
    balls: no throw.
+
+## Defending posts (for the defence tactics, Dec 2026)
+- Hougoumont: three companies of the 2nd Coldstream, held in reserve behind the farm, were sent against the French who
+  had got round to the north gate; the gate was closed and the men who got in killed (napoleon-series 'Hougoumont';
+  HistoryNet). The north gate was kept open for reinforcements, supplies and ammunition (warhistory.org Coldstream).
+  Reinforced through the day (Adam's and H. Halkett's brigades).
+- La Haye Sainte: about 400 KGL held nearly five hours, reinforced by up to 800 men; fell between 18:00 and 18:30 when
+  the ammunition ran out (erenow/Barbero; Wikipedia); then held by the French.
+- Gemioncourt (Quatre Bras): held by the 5th Dutch militia, lost, retaken and lost (Wikipedia citing De Bas &
+  Wommersom). Bossu Wood cleared by Jerome and retaken by the Guards.
+- Rorke's Drift: about 18:00 the defenders drew back from the hospital end behind the biscuit-box barricade across the
+  yard (Chard's report; Wikipedia).

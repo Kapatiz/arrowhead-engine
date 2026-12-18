@@ -199,6 +199,30 @@ def scene(name,seed=0):
                      dict(t=0,kind='ATTACK',to='fb',objective=[(420,664),(580,664)])]
         s['end']='15:30'
         return s
+    if name=='post_retake_1815':
+        # the same farm held by a weak militia battalion the brigadier does not feed (params feed=False): when it is
+        # driven out, does the reserve go in with the bayonet and take the farm back (Gemioncourt; the Coldstream
+        # reserve at Hougoumont's north gate)?
+        s=scene('post_reserve_1815',seed); s['name']=name
+        g=s['forces'][0][0]['children'][0]; g.update(strength=200,name='Militia battalion (farm)',experience='green')
+        s['orders'][0]['params']=dict(reserve=['r'],feed=False)
+        return s
+    if name=='farm_keep_1815':
+        # the farm with a barricade of carts and boxes across the yard 35 m behind its south wall (a Rorke's Drift
+        # biscuit-box wall). A light battalion alone holds it against three battalions: when it can no longer hold the
+        # outer wall, does it go back behind the barricade and hold there instead of giving the farm up?
+        s=scene('farm_fight_1815',seed); s['name']=name
+        g=reg('g','Light battalion (farm)',300,(500,640),(0,1),'line',nation='hanoverian',colours=0)
+        a1=reg('a1','French 1st battalion',550,(400,1080),(0,-1),'column',nation='french',colours=1)
+        a2=reg('a2','French 2nd battalion',550,(500,1100),(0,-1),'column',nation='french',colours=0)
+        a3=reg('a3','French 3rd battalion',550,(600,1080),(0,-1),'column',nation='french',colours=0)
+        s['forces']=[[g],[dict(id='fb',name='French brigade',level='brigade',commander='Bauduin',children=[a1,a2,a3])]]
+        s['orders']=[dict(t=0,kind='HOLD',to='g',objective=[(473,642),(473,662),(527,662),(527,642)],
+                          params=dict(inner=[(473,626),(527,626)])),
+                     dict(t=0,kind='ATTACK',to='fb',objective=[(420,664),(580,664)])]
+        s['map']['G'][628:630,472:528]=17                          # the barricade across the yard
+        s['end']='15:30'
+        return s
     if name=='zulu_wall_1879':
         # a company with Martini-Henrys behind a 4 ft mealie-bag wall on a low ledge; an ibutho of 600 comes at it from
         # 450 m, with bush 100 m in front of the wall to fall back into (Rorke's Drift, first rush: checked within 50 yd
@@ -260,7 +284,7 @@ def scene(name,seed=0):
 
 SCENES=['square_cav','line_cav_flank','rally_cav','rear_about','firefight_1815','firefight_1862','assault_wall_1862','artillery_open','artillery_ridge',
         'succession_square','lane_misread','lane_hold','column_vs_line_1815','artillery_column',
-        'cover_hold_1862','cover_attack_wall_1862','reverse_slope_1815','conceal_crops_1815','guns_squares_1815','flank_attack_1862','cav_reserve_1815','wood_fight_1815','farm_fight_1815','post_reserve_1815']
+        'cover_hold_1862','cover_attack_wall_1862','reverse_slope_1815','conceal_crops_1815','guns_squares_1815','flank_attack_1862','cav_reserve_1815','wood_fight_1815','farm_fight_1815','post_reserve_1815','post_retake_1815','farm_keep_1815']
 
 # ---------------------------------------------------------------------------------------------------------------
 def background(spec,path,ppm=2.0):
