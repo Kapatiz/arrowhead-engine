@@ -164,8 +164,14 @@ def main():
     sc=sys.argv[3].split(',') if len(sys.argv)>3 else SCENES
     os.makedirs(os.path.join(HERE,'results'),exist_ok=True); path=os.path.join(HERE,'results',f'{tag}.jsonl')
     jobs=[(s,k) for s in sc for k in range(seeds)]
+    # RESUME=1: keep the runs already in the file (a bench cut off by a restart carries on where it stopped)
+    mode='w'
+    if os.environ.get('RESUME') and os.path.exists(path):
+        done={(r['scene'],r['seed']) for r in map(json.loads,open(path)) }
+        jobs=[j for j in jobs if j not in done]; mode='a'
+        print(f'resuming: {len(done)} runs kept, {len(jobs)} to go',flush=True)
     t0=time.time()
-    with mp.Pool(2) as pool, open(path,'w') as f:
+    with mp.Pool(2) as pool, open(path,mode) as f:
         for r in pool.imap_unordered(run_one,jobs):
             f.write(json.dumps(r)+'\n'); f.flush()
             print(f"{r['scene']:>18} seed {r['seed']}  {r['wall_s']:6.1f}s  "+' | '.join(f"{g['name'][:18]}: fit {g['fit']}/{g['n']} cap {g['captured']} {'ROUT' if g['routed'] else ''} sync {g.get('sync_peak_share')}" for g in r['regs']),flush=True)

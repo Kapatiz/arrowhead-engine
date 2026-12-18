@@ -20,6 +20,13 @@ class Doctrine:
     # ------------------------------------------------------------------ entry points
     def accept(self,W,C,un,order,T):
         """a unit's commander acts on an order that has reached him"""
+        if order.kind=='AMMO':
+            # a cart of cartridges reaches the battalion: every man fills his pouch up to the load it brought
+            if un.level=='regiment':
+                m=un.men[W.fit(un.men)]; k=int(order.params.get('rounds',30))
+                W.ammo[m]=np.maximum(W.ammo[m],np.minimum(W.ammo[m]+k,getattr(self.E,'POUCH_MAX',60)))
+                C.log.append((T,f'ammunition reaches {un.name}'))
+            return
         un.order=order; un.mem['since']=T
         C.log.append((T,f'{un.name}'+(f' ({un.commander_name})' if un.commander_name else '')+f': {order.kind}'+(f' - {order.note}' if order.note else '')))
         if un.level=='regiment': W.behavior.assign(W,un,order,T); return
@@ -132,9 +139,11 @@ class Doctrine:
         # a brigade holding a post keeps a regiment back (params reserve=[ids]): it feeds it into the post when the
         # garrison is hard pressed and sends it to retake the post if the garrison is driven out (monitor below)
         res=[r for r in regs if r.id in order.params.get('reserve',[])]
-        if res and kind=='HOLD':
+        carts=int(order.params.get('ammo_carts',0))
+        if (res or carts) and kind=='HOLD':
             regs=[r for r in regs if r not in res]
-            un.mem.update(reserves=[r.id for r in res],post=seg,garrison=[r.id for r in regs],reserve_used=[],feed=order.params.get('feed',True))
+            un.mem.update(reserves=[r.id for r in res],post=seg,garrison=[r.id for r in regs],reserve_used=[],feed=order.params.get('feed',True),
+                          ammo_carts=carts,ammo_sent={})
         w=np.array([W.unit_strength(r) for r in regs],float); cut=np.r_[0,np.cumsum(w)/w.sum()]*seg.length
         cs=[seg.project(W.unit_centre(r)[None])[0][0] for r in regs]; regs=[r for _,r in sorted(zip(cs,regs),key=lambda x:x[0])]
         for r,s0,s1 in zip(regs,cut[:-1],cut[1:]): C.send(W,Order(kind,r.id,un.id,seg.sub(s0,s1)),T)
@@ -144,7 +153,6 @@ class Doctrine:
         the north (napoleon-series 'Hougoumont'; HistoryNet); La Haye Sainte reinforced by several hundred men
         (erenow, Barbero); Gemioncourt lost, retaken, lost (Wikipedia, De Bas & Wommersom). Thresholds ASSUMED."""
         free=[r for r in un.mem['reserves'] if r not in un.mem['reserve_used'] and W.unit_strength(C.u(r))>0]
-        if not free: return
         seg=un.mem['post']
         for gid in un.mem['garrison']:
             # a brigadier who can see his post himself does not wait for a report to know its men are running out of
@@ -162,6 +170,15 @@ class Doctrine:
             # broke (napoleon-series 'Hougoumont'). Times and shares ASSUMED.
             pressed=st.get('cs',0)>=1 or st.get('losses',0)>=getattr(self.E,'POST_FEED_LOSS',0.15) or \
                     st.get('engaged_min',0)>=getattr(self.E,'POST_FEED_MIN',2.0)
+            # ammunition: a post running short sends back for it and the brigade sends a cart forward while it has one
+            # (Hougoumont: the north gate kept open for reinforcements, supplies and ammunition - warhistory.org; late
+            # in the day a driver of the Royal Waggon Train took a tumbril of musket ammunition down to the farm -
+            # ageofrevolution.org, Wikipedia. La Haye Sainte fell when its ammunition was gone). Threshold, load ASSUMED.
+            if not lost and un.mem.get('ammo_carts',0)>0 and st.get('ammo',99)<=getattr(self.E,'POST_AMMO_LOW',15) and \
+               T-un.mem['ammo_sent'].get(gid,-1e9)>getattr(self.E,'POST_AMMO_GAP_S',300.0):
+                un.mem['ammo_carts']-=1; un.mem['ammo_sent'][gid]=T
+                C.send(W,Order('AMMO',gid,un.id,None,params=dict(rounds=getattr(self.E,'POST_AMMO_ROUNDS',30)),note='ammunition for the post'),T)
+            if not free: continue
             if lost:
                 r=free.pop(0); un.mem['reserve_used'].append(r)
                 C.send(W,Order('ATTACK',r,un.id,seg,params=dict(storm=True),note=f'retake the post from which {C.u(gid).name} was driven'),T); return
@@ -179,7 +196,7 @@ class Doctrine:
     def brigade_monitor(self,W,C,un,T):
         o=un.order
         if o is None: return
-        if un.mem.get('reserves'): self._post_reserve(W,C,un,T)
+        if un.mem.get('post') is not None: self._post_reserve(W,C,un,T)
         # relieving: once our line is close behind theirs, tell them to fall back through us
         if un.mem.get('relieving'):
             tgt=C.u(un.mem['relieving'])

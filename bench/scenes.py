@@ -223,6 +223,21 @@ def scene(name,seed=0):
         s['map']['G'][628:630,472:528]=17                          # the barricade across the yard
         s['end']='15:30'
         return s
+    if name in ('post_ammo_1815','post_noammo_1815'):
+        # the farm of farm_fight_1815, its garrison with only 20 rounds a man, attacked by two battalions. post_ammo:
+        # the brigade has two ammunition carts behind the post (Hougoumont's tumbril); post_noammo: none (La Haye
+        # Sainte, whose rifle ammunition never came). Does the garrison get its cartridges and hold - and fall without?
+        s=scene('farm_fight_1815',seed); s['name']=name
+        g=reg('g','Light battalion (farm)',400,(500,640),(0,1),'line',nation='hanoverian',colours=0,rounds=20)
+        a1=reg('a1','French 1st battalion',550,(430,1080),(0,-1),'column',nation='french',colours=1)
+        a2=reg('a2','French 2nd battalion',550,(570,1080),(0,-1),'column',nation='french',colours=0)
+        s['forces']=[[dict(id='bb',name='British brigade',level='brigade',commander='Byng',hq=(500,470),children=[g])],
+                     [dict(id='fb',name='French brigade',level='brigade',commander='Gauthier',children=[a1,a2])]]
+        s['orders']=[dict(t=0,kind='HOLD',to='bb',objective=[(473,642),(473,662),(527,662),(527,642)],
+                          params=dict(ammo_carts=2 if name=='post_ammo_1815' else 0)),
+                     dict(t=0,kind='ATTACK',to='fb',objective=[(440,664),(560,664)])]
+        s['end']='15:30'
+        return s
     if name=='zulu_wall_1879':
         # a company with Martini-Henrys behind a 4 ft mealie-bag wall on a low ledge; an ibutho of 600 comes at it from
         # 450 m, with bush 100 m in front of the wall to fall back into (Rorke's Drift, first rush: checked within 50 yd
@@ -284,7 +299,7 @@ def scene(name,seed=0):
 
 SCENES=['square_cav','line_cav_flank','rally_cav','rear_about','firefight_1815','firefight_1862','assault_wall_1862','artillery_open','artillery_ridge',
         'succession_square','lane_misread','lane_hold','column_vs_line_1815','artillery_column',
-        'cover_hold_1862','cover_attack_wall_1862','reverse_slope_1815','conceal_crops_1815','guns_squares_1815','flank_attack_1862','cav_reserve_1815','wood_fight_1815','farm_fight_1815','post_reserve_1815','post_retake_1815','farm_keep_1815']
+        'cover_hold_1862','cover_attack_wall_1862','reverse_slope_1815','conceal_crops_1815','guns_squares_1815','flank_attack_1862','cav_reserve_1815','wood_fight_1815','farm_fight_1815','post_reserve_1815','post_retake_1815','farm_keep_1815','post_ammo_1815','post_noammo_1815']
 
 # ---------------------------------------------------------------------------------------------------------------
 def background(spec,path,ppm=2.0):
