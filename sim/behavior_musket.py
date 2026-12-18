@@ -97,7 +97,7 @@ class Behavior:
                 # battalion goes straight in to close range and in with the bayonet, without waiting for the men
                 # inside to waver first (napoleon-series 'Hougoumont'; De Bas & Wommersom). Distance ASSUMED.
                 if p.get('storm'):
-                    mem.update(storm=True,halt_m=E.CHARGE_RANGE*0.8,skirm_done=True); mem['fire_c']=line.point(s,sgn*mem['halt_m'])
+                    mem.update(storm=True,halt_m=E.CHARGE_RANGE*0.8,skirm_done=True,storm_post=(line,p.get('post_side',1.0))); mem['fire_c']=line.point(s,sgn*mem['halt_m'])
                 if not mem.get('skirm_done'): self._skirmishers(W,un); mem['skirm_done']=True
             else:
                 mem.update(state='ADV',retro=True,support=True,ordered_support=True)
@@ -579,6 +579,22 @@ class Behavior:
                             mem.update(state='RETIRE',t_state=T,ret_to=self.reserve_point(W,un)); W.C.pinned[un.men]=0; W.abs_tgt[un.men]=np.nan
                             W.Cmd.log.append((T,f'{un.name} follows {nb.name} back'))
                             break
+            # -- a battalion sent to retake a post that finds it empty (the enemy has not got in yet, or has gone) goes in
+            #    and holds it rather than charging the enemy standing outside it (ASSUMED: within 40 m, nobody inside)
+            if mem.get('storm_post') is not None and sn%16==11 and st in ('ADV','FIRE'):
+                pl,ps_=mem['storm_post']; P_=np.asarray(pl.P if hasattr(pl,'P') else pl,float)
+                lo_=P_.min(0)-5.0; hi_=P_.max(0)+5.0
+                if float(np.hypot(*(np.asarray(mem['c'],float)-P_.mean(0))))<40.0+float(np.hypot(*(hi_-lo_)))/2:
+                    en_=np.nonzero(W.alive&(W.side!=un.side)&(W.cond==FIT)&~W.captured)[0]
+                    inside=((pos[en_]>=lo_)&(pos[en_]<=hi_)).all(1).sum() if len(en_) else 0
+                    if inside<5:
+                        from battlesim.command.hierarchy import Order
+                        mem.pop('storm',None); mem['storm_post']=None
+                        self.assign(W,un,Order('HOLD',un.id,'',pl,params=dict(side=ps_,ranks=2)),T)
+                        mem['took_t']=T
+                        if not hasattr(W,'post_events'): W.post_events=[]
+                        W.post_events.append((round(T,1),int(un.side),un.name))
+                        W.Cmd.log.append((T,f'{un.name} goes into the post it was sent to retake')); continue
             # -- charge: only a steady battalion, and only at an enemy it can see wavering or giving ground close in front
             doct=mem.get('volley_doctrine') and T-mem.get('volley_t',-1e9)<=20          # the charge that follows the volley
             if sn%16==9 and st in ('FIRE','WAIT') and not mem.get('support') and mem.get('charges',0)<2 and (cs==0 or (doct and cs<=1)) and lost<0.35 \
@@ -787,6 +803,8 @@ class Behavior:
                 if T-mem['t_state']>3.0: mem['c']=c+to/max(dd,1e-6)*min(dd,self.pace(un,'quick')*DT)
                 if dd<3 or T-mem['t_state']>75:
                     tp=mem.pop('took_post',None)
+                    if tp is None and mem.get('storm_post') is not None:
+                        tp=mem['storm_post']; mem['storm_post']=None; mem.pop('storm',None)   # sent to retake it: goes in
                     held=getattr(W,'posts_held',None)
                     if held is None: held=W.posts_held={}
                     if tp is not None and held.get(id(tp[0]),-1) in (-1,un.rid) or (tp is not None and W.regs[held[id(tp[0])]].mem.get('state')!='HOLD'):
@@ -1155,6 +1173,10 @@ class Behavior:
             # comes in before they are sorted out throws them out again (Hougoumont's north gate, closed by the
             # Coldstream reserve; Gemioncourt and Bossu Wood retaken). POST_DISORDER_S ASSUMED.
             fresh_post=T-e.mem.get('took_t',-1e9)<getattr(self.E,'POST_DISORDER_S',120.0)
+            # so are men still following up their own successful charge: scattered by the chase, they had to go back
+            # 'with calm' to their old line to re-form (Bugeaud, in Oman ch. IV) - as blown, scattered horse was beaten
+            # by a fresh countercharge (Waterloo, the Union Brigade). Applying it to foot is ASSUMED.
+            fresh_post=fresh_post or (e.mem.get('state')=='CHARGE' and bool(e.mem.get('pursuit')))
             # men with empty pouches cannot stop a charge with fire and do not stand to meet it: La Haye Sainte's
             # garrison, out of ammunition, was overrun (Baring: 'we will stand by you, but we must have ammunition'
             # - his account; erenow/Barbero; Wikipedia). Share out of rounds ASSUMED.
@@ -1165,7 +1187,17 @@ class Behavior:
                 e.mem.update(state='ROUT',t_state=T); W.morale[em]=np.minimum(W.morale[em],0.3); W.C.pinned[em]=0; W.abs_tgt[em]=np.nan
                 W.Cmd.log.append((T,f'{e.name} gives way before the bayonets of {un.name}')); W.on_sound('shout',*W.unit_centre(e),reg=e.rid,sub='panic')
                 gave.append(e)
-        if gave:
+        if gave and mem.get('storm_post') is not None:
+            # sent to retake a post: having thrown the enemy out it stops there and holds the walls, not chasing him
+            # on past them
+            from battlesim.command.hierarchy import Order
+            pl,ps_=mem['storm_post']; mem['storm_post']=None; mem.pop('storm',None); mem.pop('took_post',None)
+            self.assign(W,un,Order('HOLD',un.id,'',pl,params=dict(side=ps_,ranks=2)),T)
+            mem.update(took_t=T,pursuit=False,charge_to=None)
+            if not hasattr(W,'post_events'): W.post_events=[]
+            W.post_events.append((round(T,1),int(un.side),un.name))
+            W.Cmd.log.append((T,f'{un.name} retakes the post and holds it')); W.on_sound('shout',*mem['c'],reg=un.rid,sub='cheer')
+        elif gave:
             mem.update(pursuit=True,t_state=T,charge_to=mem['c']+h*80.0)       # 'some hundred yards' (Bugeaud) ~ 90 m
             W.on_sound('shout',*mem['c'],reg=un.rid,sub='cheer')
         else:

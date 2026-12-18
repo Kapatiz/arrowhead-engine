@@ -181,7 +181,7 @@ class Doctrine:
             if not free: continue
             if lost:
                 r=free.pop(0); un.mem['reserve_used'].append(r)
-                C.send(W,Order('ATTACK',r,un.id,seg,params=dict(storm=True),note=f'retake the post from which {C.u(gid).name} was driven'),T); return
+                C.send(W,Order('ATTACK',r,un.id,seg,params=dict(storm=True,post_side=C.u(gid).mem.get('side',1.0)),note=f'retake the post from which {C.u(gid).name} was driven'),T); return
             if pressed and un.mem.get('feed',True):
                 r=free.pop(0); un.mem['reserve_used'].append(r)
                 C.send(W,Order('REINFORCE',r,un.id,seg,note=f'into the post to support {C.u(gid).name}'),T); return
