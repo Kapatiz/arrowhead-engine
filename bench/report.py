@@ -115,6 +115,8 @@ TARGETS={
    ('loss moderate (5-35%)',lambda r: 0.05<=_down(_inf(r)[0])<=0.35,0.6,'44th: ~138 of 463 down over the whole day (Wikipedia OOB); band PLACEHOLDER'),
  ],
  'firefight_1815':[
+   ('a regiment\'s fire hits about one or two men a minute (0.5-3 on each side while the firefight lasts)',lambda r: _hpm(r) is not None and all(0.5<=x<=3.0 for x in _hpm(r)),0.6,
+    'Griffith (Battle Tactics of the Civil War, via Grossman, On Killing): a Napoleonic or Civil War regiment of 200-1,000 men firing at an exposed enemy regiment hit only one or two men a minute; firefights went on until exhaustion or nightfall. Band around his figure ASSUMED'),
    ('the lines open fire at short range (50-150 m)',lambda r: _line_dist(r) is not None and 50<=_line_dist(r)<=150,0.8,
     'short-range musketry (Wikipedia, Napoleonic tactics); band PLACEHOLDER'),
    ('hundreds of rounds per casualty (50-1000)',lambda r: _rpc(r) is not None and 50<=_rpc(r)<=1000,0.8,
@@ -125,6 +127,8 @@ TARGETS={
     'Muir: morale decided infantry fights; threshold PLACEHOLDER'),
  ],
  'firefight_1862':[
+   ('a regiment\'s fire hits about one or two men a minute (0.5-3 on each side while the firefight lasts)',lambda r: _hpm(r) is not None and all(0.5<=x<=3.0 for x in _hpm(r)),0.6,
+    'Griffith (Battle Tactics of the Civil War, via Grossman, On Killing): a Napoleonic or Civil War regiment of 200-1,000 men firing at an exposed enemy regiment hit only one or two men a minute; firefights went on until exhaustion or nightfall. Band around his figure ASSUMED'),
    ('firefight range about 100 yards (median 50-150 m)',lambda r: _med_dist(r) is not None and 50<=_med_dist(r)<=150,0.8,
     'Hess, Civil War Infantry Tactics: average combat range just under 100 yards'),
    ('long, indecisive firefight (>=5 min of firing)',lambda r: _fire_minutes(r)>=5,0.7,'Griffith, Battle Tactics of the Civil War: firefights that rarely achieved decisive results'),
@@ -231,6 +235,20 @@ def _fire_minutes(r):
     if r['t_first_shot'] is None: return 0.0
     ends=[t for g in _inf(r) for t,s in g['states'] if s in ('ROUT','RETIRE') and t>r['t_first_shot']]
     return ((min(ends) if ends else r['T'])-r['t_first_shot'])/60
+def _hpm(r):
+    """men hit a minute on each side while the firefight lasts (first shot to the first unit going back or running)"""
+    if r['t_first_shot'] is None: return None
+    t0=r['t_first_shot']; m=_fire_minutes(r)
+    if m<=0: return None
+    t1=t0+m*60; out=[]
+    for sd in (0,1):
+        n=0
+        for g in _inf(r):
+            if g['side']!=sd: continue
+            ct=np.array(r.get('cas_t',{}).get(g['name'],[]),float)
+            n+=int(((ct>=t0)&(ct<=t1)).sum())
+        out.append(n/m)
+    return out
 def _cover_ratio(r):
     d=[g for g in r['regs'] if g['side']==0]; a=[g for g in r['regs'] if g['side']==1]
     ld=sum(g['n']-g['fit'] for g in d); la=sum(g['n']-g['fit'] for g in a)

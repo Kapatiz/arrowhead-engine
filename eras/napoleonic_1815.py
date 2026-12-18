@@ -47,8 +47,11 @@ SPENT=dict(ammo=10,losses=0.35,engaged_min=60)
 
 # ---- infantry fire (Brown Bess / Charleville)
 TRIAL_HITS=[(0,0.62),(91,0.53),(183,0.30),(274,0.23),(400,0.0)]   # m, hit share in target practice (first point PLACEHOLDER)
-BATTLE_FACTOR=0.03        # PLACEHOLDER: battle stress vs target practice (to be fitted to the battle's casualties);
-                          # halved from 0.06 when the line began firing standing (same rounds per casualty as before)
+BATTLE_FACTOR=0.009       # battle stress vs target practice. Fitted 2026-12-18 to two sourced figures: Griffith - a
+                          # regiment's fire hit one or two men a minute in a firefight (via Grossman, On Killing) - and
+                          # hundreds of rounds per hit (Vitoria ~800 rounds a casualty, Guibert 1 in 500, Napier 1 in 300;
+                          # militaryhistoryvisualized). At 0.03 the bench firefight hit 5-8 men a minute (1% a shot);
+                          # 0.009 gives about 0.3% a shot. (Was 0.06, halved when the line began firing standing.)
 CAV_TARGET=2.6            # horse and rider as a mark, relative to a standing man (PLACEHOLDER). Doubled from 1.3 when
                           # BATTLE_FACTOR was halved, so fire against horsemen stays as tuned (44th, 42nd cases)
 # skirmishers with smoothbore muskets picked out officers less than 1860s riflemen: at Waterloo officers and men went

@@ -7,6 +7,10 @@ Never touch the audio engine (battle-audio.js, drums, narration): write an "AUDI
 Run the full bench at least once per batch; a change that turns a PASS into a FAIL is fixed or reverted.
 
 ## Open (top first)
+F. (2026-12-18) Musketry lethality, both eras, against Griffith's 1-2 men hit a minute per regiment (new check in
+   firefight_1815/1862) and hundreds of rounds per hit. 1815 hit 5-8 a minute at 1% a shot: BATTLE_FACTOR 0.03 ->
+   0.009 (~0.3% a shot). 1862 sits at 0.2-1.2 a minute (3/6) - at or under the low end; Rosecrans 145 shots a
+   casualty (0.7%) vs the model's ~0.5%, so if anything the 1860s rate of fire is low. Not changed yet.
 S. (2026-12-18) Speed: the same 120 s of the post_reserve fight went from 34.7 s to 16.1 s. The C crowd step cleared a
    grid of 0.44 m cells over the whole map (7 million cells, 7 ms a step) - cells are now at least 2 m (0.5 ms); the
    officers' placement called np.percentile four times per company per step; morale contagion and near-miss fear were
