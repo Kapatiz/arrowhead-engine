@@ -35,6 +35,10 @@ GROUND={
 # 1879: mealie-bag and biscuit-box barricades about 4 ft high (Rorke's Drift); bush and scrub. ASSUMED like the others
 17:dict(name='barricade',   speed=0.04,veg=1.2,conceal=0.200,disrupt=0.90,cover=0.40,wet=0.04),
 18:dict(name='bush',        speed=0.70,veg=2.0,conceal=0.150,disrupt=0.40,cover=0.90,wet=0.60),
+# a farm or garden wall prepared for defence: about 6 ft, loopholes cut and firing steps behind it (Hougoumont garden
+# wall - projecthougoumont.com; Oxford 'Waterloo 200'). It hides nothing (men look and fire through the loopholes) and
+# cannot be climbed in a rush. ASSUMED like the others
+19:dict(name='loopholed wall',speed=0.02,veg=0.0,conceal=0.000,disrupt=1.00,cover=0.30,wet=0.02),
 }
 # Cover against small-arms fire, by the line of fire (not the square a man stands on):
 #   obst_h  - height (m) of protection an obstacle gives a man close behind it (within ~2.5 m, on the far side from
@@ -44,7 +48,7 @@ GROUND={
 # Cover stops bullets, concealment only hides (US Army basic soldier skills: "will not stop a bullet"; trees, walls,
 # folds in the ground do). All heights and shares ASSUMED: stone field walls ~1.1 m, rail fences ~1.2 m with gaps.
 COVER={3:dict(obst_h=1.5,perm=0.75), 11:dict(obst_h=1.2,perm=0.8), 12:dict(obst_h=3.0,perm=0.0),
-       14:dict(obst_h=1.1,perm=0.0), 15:dict(obst_h=0.8,perm=0.3), 17:dict(obst_h=1.2,perm=0.0)}   # 17: 4 ft of mealie bags (Daily Mail, after Knight)
+       14:dict(obst_h=1.1,perm=0.0), 15:dict(obst_h=0.8,perm=0.3), 17:dict(obst_h=1.2,perm=0.0), 19:dict(obst_h=1.8,perm=0.15)}   # 17: 4 ft of mealie bags (Daily Mail, after Knight)
 AREA_COVER={8:0.7, 10:0.9, 15:0.6, 18:0.9}
 MAN_H=(1.75,1.10,0.35)          # standing, kneeling, lying - height a man presents (m), ASSUMED
 V_FREE=1.34; RHO_MAX=5.4; GAMMA=1.913
@@ -75,6 +79,11 @@ class Terrain:
         for k,v in COVER.items(): oh[k]=v['obst_h']; pm[k]=v['perm']
         for k,v in AREA_COVER.items(): ar[k]=v
         self.OBH=oh[G]; self.PERM=pm[G]; self.AREA=ar[G]
+        # solid obstacles (walls, barricades: little or nothing passes) block sight and fire beyond the few metres
+        # next to the target that cover_factor deals with; widened 2 cells so sparse samples along a ray cannot
+        # step over a wall
+        sol=np.where(self.PERM<=0.2,self.OBH,0).astype(np.float32)
+        self.SOLD=cv2.dilate(sol,np.ones((5,5),np.uint8)) if sol.any() else None
     def trample(self,pts,flatten_after=8,flat_code=13):
         """men passing through tall crops beat them down: a 1 m cell where flatten_after moving men have been counted
         (sampled every 2 s, so about 20 men crossing) becomes stubble
@@ -153,6 +162,10 @@ class Terrain:
         zl=za[:,None]*(1-t[None])+zb[:,None]*t[None]
         i,j=self._ij(P[...,0],P[...,1]); g=self.H[i,j]; veg=self.VEG[i,j]
         blocked=(g>zl).any(1)
+        if getattr(self,'SOLD',None) is not None:
+            # a wall well away from both men (not the one a man fires over, not the one in front of his target)
+            L_=np.linalg.norm(pb-pa,axis=1)[:,None]; far=(t[None]*L_>7.0)&((1-t[None])*L_>7.0)
+            blocked|=((g+self.SOLD[i,j]>zl)&far).any(1)
         inveg=(g+veg>zl)
         L=np.linalg.norm(pb-pa,axis=1)
         trans=np.exp(-(self.CON[i,j]*inveg).sum(1)*L/n)

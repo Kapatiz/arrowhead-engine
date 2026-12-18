@@ -102,7 +102,11 @@ class Command:
             tgt=W.pos[dest.cmdr] if dest.cmdr>=0 else W.unit_centre(dest)
             d=tgt-W.pos[m]; L=np.hypot(*d)
             W.want[m]=d/max(L,1e-6); W.speed[m]=sp
-            if L<8:
+            # a rider held up by the ranks (or a wall) short of the colonel calls the order across to him, or an
+            # officer comes out to take it: he does not sit his horse behind the battalion for minutes (ASSUMED 8 s, 40 m)
+            if L<c.get('best',1e9)-0.5: c['best']=L; c['tb']=T
+            stuck=L<40 and T-c.get('tb',T)>8.0
+            if L<8 or stuck:
                 if c['state']=='out':
                     self._deliver(W,dest,c['order'],T); c['state']='back'
                 else:

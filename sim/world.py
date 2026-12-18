@@ -317,6 +317,7 @@ class World:
                 broken=float(np.mean([r.mem.get('state') in ('ROUT','RALLY') for r in ls])) if ls else 0.0,
                 engaged_min=(self.T-min([r.mem.get('fire_t0',1e9) for r in ls]))/60 if ls else 0.0)
         if un.level=='regiment' and un.mem.get('enfilade'): st['enfilade']=un.mem['enfilade']
+        if un.level=='regiment': st.update(state=un.mem.get('state'),cs=int(un.mem.get('cohesion_state',0)))
         return st
     def enemy_seen_by(self,man,R):
         if man<0: return np.zeros(0,int)

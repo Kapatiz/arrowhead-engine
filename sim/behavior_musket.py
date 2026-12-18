@@ -93,6 +93,11 @@ class Behavior:
                 if int(W.TER.at(W.TER.G,tp[0],tp[1]))==8:
                     mem.update(into_wood=True,halt_m=getattr(E,'WOOD_HALT_M',15.0)); mem['fire_c']=line.point(s,sgn*mem['halt_m'])
                     if not mem.get('skirm_done'): self._skirmishers(W,un,share=getattr(E,'WOOD_SKIRM_SHARE',0.3)); mem['skirm_done']=True
+                # storming a post the enemy has just taken (Hougoumont's reserve companies, Gemioncourt, Bossu Wood): the
+                # battalion goes straight in to close range and in with the bayonet, without waiting for the men
+                # inside to waver first (napoleon-series 'Hougoumont'; De Bas & Wommersom). Distance ASSUMED.
+                if p.get('storm'):
+                    mem.update(storm=True,halt_m=E.CHARGE_RANGE*0.8,skirm_done=True); mem['fire_c']=line.point(s,sgn*mem['halt_m'])
                 if not mem.get('skirm_done'): self._skirmishers(W,un); mem['skirm_done']=True
             else:
                 mem.update(state='ADV',retro=True,support=True,ordered_support=True)
@@ -100,14 +105,33 @@ class Behavior:
             seg=o.objective if isinstance(o.objective,Polyline) else Polyline(o.objective)
             if k=='HOLD': seg=self._snap_to_cover(W,un,seg,T)
             m=self._fit_men(W,un); sgn=-1.0 if float(mem['h']@seg.normal(seg.length/2))>0 else 1.0   # our side = behind the way we face
-            ranks=o.params.get('ranks',2) if k=='HOLD' else 4; files=int(math.ceil(len(m)/ranks))
+            ranks=o.params.get('ranks',2) if k=='HOLD' else 4
+            # a wall is manned file by file at the usual spacing: men beyond what the wall's length takes stand back
+            # as a reserve inside (a farm's garrison - the rest in the yard and buildings), not packed onto the wall
+            mall=m
+            if k=='HOLD':
+                fmax=max(1,int(seg.length/E.FILE_SPACING)+1)
+                if len(m)>ranks*fmax:
+                    dist_=np.abs(seg.project(W.pos[m])[1]); keep=np.argsort(dist_)[:ranks*fmax]
+                    res=np.setdiff1d(m,m[keep]); m=m[keep]
+                    rr=W.rng
+                    W.abs_tgt[res]=seg.point(rr.uniform(0,seg.length,len(res)),sgn*rr.uniform(8.0,16.0,len(res)))
+                    mem['reserve_men']=res
+            files=int(math.ceil(len(m)/ranks))
             ss=np.linspace(min(1.0,seg.length/2),max(seg.length-1.0,seg.length/2),files)
             ds=([sgn*1.3,-sgn*0.2][:ranks] if ranks<=2 else [sgn*(1.3-0.9*r) for r in range(ranks)]) if k=='HOLD' else [sgn*(2.0+0.9*r) for r in range(4)]
             tg=np.concatenate([seg.point(ss,d) for d in ds])[:len(m)]
             o_=np.argsort(seg.project(W.pos[m])[0]+0.01*np.arange(len(m)))
             rank_of=np.repeat(np.arange(ranks),files)[:len(m)]; srt=np.lexsort((np.tile(np.arange(files),ranks)[:len(m)],rank_of))
             W.abs_tgt[m[o_]]=tg[srt] if len(srt)==len(m) else tg
+            m=mall
             nrm=-sgn*seg.normal(seg.length/2); h=unit(nrm)
+            # a line held along walls that turn through a right angle or more (two or three sides of a farm or
+            # enclosure) faces every way: an all-round defence
+            P_=np.asarray(seg.P if hasattr(seg,'P') else o.objective,float); turn=0.0
+            if len(P_)>=3:
+                dv=np.diff(P_,axis=0); a_=np.arctan2(dv[:,1],dv[:,0]); turn=float(np.abs((np.diff(a_)+np.pi)%(2*np.pi)-np.pi).sum())
+            mem['all_round']=turn>=math.radians(80)
             mem.update(state='HOLD',feature=seg,side=sgn,h=h,l=np.array([-h[1],h[0]]),c=seg.point(seg.length/2),
                        held=(k=='HOLD'),fire_c=seg.point(seg.length/2),line=seg,s=seg.length/2,half_n=seg.length/2)
         elif k=='WITHDRAW':
@@ -433,6 +457,10 @@ class Behavior:
         """what a battalion's state of mind does to what it is doing (states in sim/human.py)"""
         mem=un.mem; E=self.E; H=W.human.H
         if mem.get('formation') in ('square','rally'): return st                 # a square stands or breaks
+        # so does a garrison holding a farm's walls all round: there is no giving ground a few paces behind a wall -
+        # the post is held or it falls (La Haye Sainte held about five hours until its ammunition was gone; Hougoumont
+        # nine hours - historynewsnetwork/Simms; warfarehistorynetwork)
+        if mem.get('all_round') and st=='HOLD': return st
         under=mem.get('supp',0.0)>0.03
         if st=='ADV' and cs>=2 and under and not mem.get('retro'):
             mem.update(state='FIRE',fire_c=mem['c'].copy(),placed=True,t_state=T,quiet=0.0)
@@ -561,8 +589,9 @@ class Behavior:
                     wav=any(W.regs[r].mem.get('cohesion_state',0)>=2 for r in er)
                     NP=getattr(E,'NATION_PRACTICE',{}).get(mem['spec'].get('nation',''),{})
                     cav_=NP.get('charge_after_volley'); after_volley=bool(cav_ and mem.get('volley_doctrine') and cav_[0]<=T-mem.get('volley_t',-1e9)<=cav_[1])
-                    if k.sum()>=10 and k.sum()<1.3*len(m) and (wav or after_volley):
-                        if self.ahead_y(W,un,float(np.median(y[k])))is None and (after_volley or W.rng.random()<0.25*(0.5+un.traits['aggression'])):
+                    storm=bool(mem.get('storm'))
+                    if k.sum()>=10 and (k.sum()<1.3*len(m) or storm) and (wav or after_volley or storm):
+                        if self.ahead_y(W,un,float(np.median(y[k])))is None and (after_volley or storm or W.rng.random()<0.25*(0.5+un.traits['aggression'])):
                             mem.update(state='CHARGE',t_state=T,charges=mem.get('charges',0)+1,charge_to=pos[en[k]].mean(0),charge_from=mem['c'].copy(),
                                        contact=None,pursuit=False); mem.pop('refuse',None)
                             W.Cmd.log.append((T,f'{un.name} charges')); W.on_sound('shout',*W.unit_centre(un),reg=un.rid,sub='charge')
@@ -607,6 +636,7 @@ class Behavior:
                     if not any(np.hypot(*(c['pos']-un.mem['c']))<500 for c in known(un,T,30.0,arm='cavalry').values()):
                         W.post[un.men]=PRONE
             W.post[W.skirm&up]=KNEEL
+            self._feature_facing(W)
             # men holding a wall or bank crouch behind it and rise only to fire: Cobb's Georgians in the sunken road
             # 'crouched ... their ranks hidden by the retaining wall' (NPS Civil War Series, Fredericksburg); a man is
             # exposed for a few seconds after each shot (RISE_S, ASSUMED)
@@ -634,7 +664,7 @@ class Behavior:
                     W.skirm[un.men]=False; W.Cmd.log.append((T,f'{un.name}: skirmishers fall back on the line'))
                 # cover in its path close to the enemy draws the line: it halts there and fires from behind it
                 # (Gettysburg 1 July: the 6th Wisconsin paused at the fence along the pike and fired)
-                if not mem.get('cover_tried') and not mem.get('into_wood') and mem.get('formation')!='column' and \
+                if not mem.get('cover_tried') and not mem.get('into_wood') and not mem.get('storm') and mem.get('formation')!='column' and \
                    self._enemy_line_in_front(W,un,m,mem.get('halt_m',E.HALT_M)+90.0) is not None:
                     sc=self._cover_line(W,un,m,T,fwd=40.0,back=0.0)
                     # the best spot at the very edge of what it looks at means the cover itself lies a little further on:
@@ -969,7 +999,7 @@ class Behavior:
                 key=(int(a_),int(b_))
                 if key not in pair: pair[key]=(b_<0) or (a_<0) or not knows(regs[b_],a_,T,30.0)
                 unseen[k_]=pair[key]
-            nbr=cKDTree(pos).query_ball_point(pos[tj],3.0); near=[]; nfl=[]; dirm=[]
+            nbr=cKDTree(pos).query_ball_point(pos[tj],3.0); near=[]; nfl=[]; dirm=[]; cfl=[]; src=[]
             HH=W.human.H; ff,rf=HH.get('flank_fear',1.0),HH.get('rear_fear',1.0)
             for k_,lst in enumerate(nbr):
                 if len(lst):
@@ -978,12 +1008,25 @@ class Behavior:
                     v=pos[sh[k_]]-pos[lst]; v=v/np.maximum(np.linalg.norm(v,axis=1)[:,None],1e-6)
                     fa=W.slotface[lst]; cosr=v[:,0]*np.cos(fa)+v[:,1]*np.sin(fa)
                     dm_=np.where(cosr>0.5,1.0,np.where(cosr>-0.5,ff,rf))
+                    # a garrison holding its walls all round expects fire from every side: a ball over the far wall is
+                    # not the shock of an enemy suddenly on the flank or behind (as a square, sim/human.py _turned)
+                    ar_=np.array([u.mem.get('all_round',False) and u.mem.get('state')=='HOLD' for u in regs]+[False])[np.where(W.reg[lst]>=0,W.reg[lst],len(regs))]
+                    dm_=np.where(ar_,1.0,dm_)
                     # a ball passing a man behind a wall, a bank or among trees frightens him less than one in the
                     # open: target cover is listed among the variables of suppression (Fire Suppression Symposium,
-                    # DTIC ADA081134), no figure given - COVER_FEAR ASSUMED: at full cover the fright is halved
+                    # DTIC ADA081134), no figure given - COVER_FEAR ASSUMED: at full cover a fifth of the fright (0.5 still let a walled farm's garrison break in 11 min with 5% losses)
                     cfm=W.TER.cover_factor(pos[lst],np.repeat(pos[sh[k_]][None],len(lst),0),np.array(MAN_H)[W.post[lst]])
-                    cf_=getattr(E,'COVER_FEAR',0.5); dirm.append(dm_*(1-cf_+cf_*cfm))
-            if near: W.human.near_miss(W,np.concatenate(near),np.concatenate(nfl),mult=np.concatenate(dirm))
+                    dirm.append(dm_); cfl.append(cfm); src.append(np.repeat(sh[k_],len(lst)))
+            if near:
+                nr=np.concatenate(near); cfm=np.concatenate(cfl); s_=np.concatenate(src)
+                # a wall, house or barn further off between the firer and the man also shelters him: the ball that
+                # passes the man on the inside of the south wall of a farm, fired from beyond its east wall, cannot
+                # come near him at all (cover_factor only looks a few metres in front of him)
+                if getattr(W.TER,'SOLD',None) is not None:
+                    bk,_=W.TER.los(pos[s_],pos[nr],1.6,np.array(MAN_H)[W.post[nr]],n=20)
+                    cfm=np.where(bk,np.minimum(cfm,getattr(E,'SOLID_FEAR',0.15)),cfm)
+                cf_=getattr(E,'COVER_FEAR',1.0)
+                W.human.near_miss(W,nr,np.concatenate(nfl),mult=np.concatenate(dirm)*(1-cf_+cf_*cfm))
             p=np.zeros(len(sh))
             INT=W.spec.get('fire_intensity',(1.0,1.0))[sd]
             for wi,wn in enumerate(E.WEAPON_IDS):
@@ -1066,6 +1109,16 @@ class Behavior:
         else:
             mem.update(state='FIRE',t_state=T,fire_c=mem['c']-h*10.0,placed=True,support=False,retro=True,contact=None)
             W.Cmd.log.append((T,f"{un.name}: the charge is checked"))
+    def _feature_facing(self,W):
+        """men holding a wall or bank that turns (two or three sides of a farm) face out over the stretch they hold,
+        not the battalion's general front: the men on a side wall look out over the side"""
+        for un in W.regs:
+            mem=un.mem; seg=mem.get('feature')
+            if seg is None or mem.get('state')!='HOLD' or not mem.get('all_round') or not hasattr(seg,'N'): continue
+            m=un.men[W.alive[un.men]]
+            if len(m)==0: continue
+            s,_=seg.project(W.pos[m]); n=-mem.get('side',1.0)*np.atleast_2d(seg.normal(s))
+            W.slotface[m]=np.arctan2(n[:,1],n[:,0])
     # ------------------------------------------------------------------ the individual weapon
     def _wname(self,W,idx):
         ids=list(self.E.WEAPON_IDS)+['']; return np.array(ids,object)[np.minimum(W.weap[idx],len(ids)-1)]

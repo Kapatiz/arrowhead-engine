@@ -24,7 +24,7 @@ def run_one(args):
     from battlesim.core.environment import clock
     dur=clock(spec['end'])-clock(spec['start'])
     N=W.N; prev_mov=np.zeros(N,bool); still=np.full(N,10.0); starts=[]   # (t, man)
-    trans={u.rid:[] for u in W.regs}; last_state={u.rid:None for u in W.regs}
+    trans={u.rid:[] for u in W.regs}; last_state={u.rid:None for u in W.regs}; tasks={u.rid:[] for u in W.regs}
     last_cs={u.rid:None for u in W.regs}; cs_trans={u.rid:[] for u in W.regs}
     rag=[]; inside_max={u.rid:0 for u in W.regs}; dist_first=None; t_first=None; cen_d=[]; gun_sh=[]; t_close=None
     W._bench_cas=[]
@@ -41,6 +41,8 @@ def run_one(args):
             for u in W.regs:
                 s=u.mem.get('state')
                 if s!=last_state[u.rid]: trans[u.rid].append((round(W.T,1),s)); last_state[u.rid]=s
+                tk=u.mem.get('task')
+                if tk and (not tasks[u.rid] or tasks[u.rid][-1][1]!=tk): tasks[u.rid].append((round(W.T,1),tk))
                 cs=u.mem.get('cohesion_state')
                 if cs!=last_cs[u.rid]: cs_trans[u.rid].append((round(W.T,1),cs)); last_cs[u.rid]=cs
             # raggedness: how far formed men stand from their place while the battalion stands or advances in order
@@ -95,7 +97,7 @@ def run_one(args):
         m=u.men; al=W.alive[m]; cd=W.cond[m]
         r=dict(name=u.name,side=int(u.side),arm=u.mem.get('arm'),n=int(len(m)),fit=int(W.fit(m).sum()),killed=int((~al).sum()),
                wounded=int((al&(cd>0)&~W.captured[m]).sum()),captured=int(W.captured[m].sum()),
-               states=trans[u.rid],cohesion=cs_trans[u.rid],routed=any(s=='ROUT' for _,s in trans[u.rid]),
+               states=trans[u.rid],cohesion=cs_trans[u.rid],tasks=tasks[u.rid],routed=any(s=='ROUT' for _,s in trans[u.rid]),
                charges=int(u.mem.get('charges',0)),colours_lost=int(sum(1 for k in range(2) if u.mem.get(f'colour_{k}_lost'))),
                inside_max=inside_max[u.rid],formation=u.mem.get('formation'),line_fire_t0=u.mem.get('line_fire_t0'),
                line_fire_dist=u.mem.get('line_fire_dist'),given=u.mem.get('given'),stragglers=int((W.act[m]==1).sum()),

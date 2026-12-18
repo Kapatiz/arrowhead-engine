@@ -129,9 +129,39 @@ class Doctrine:
         un.mem['supporting']=tgt.id
     def brigade_hold(self,W,C,un,order,T,kind='HOLD'):
         seg=_poly(order.objective); regs=un.children
+        # a brigade holding a post keeps a regiment back (params reserve=[ids]): it feeds it into the post when the
+        # garrison is hard pressed and sends it to retake the post if the garrison is driven out (monitor below)
+        res=[r for r in regs if r.id in order.params.get('reserve',[])]
+        if res and kind=='HOLD':
+            regs=[r for r in regs if r not in res]
+            un.mem.update(reserves=[r.id for r in res],post=seg,garrison=[r.id for r in regs],reserve_used=[])
         w=np.array([W.unit_strength(r) for r in regs],float); cut=np.r_[0,np.cumsum(w)/w.sum()]*seg.length
         cs=[seg.project(W.unit_centre(r)[None])[0][0] for r in regs]; regs=[r for _,r in sorted(zip(cs,regs),key=lambda x:x[0])]
         for r,s0,s1 in zip(regs,cut[:-1],cut[1:]): C.send(W,Order(kind,r.id,un.id,seg.sub(s0,s1)),T)
+    def _post_reserve(self,W,C,un,T):
+        """the brigadier's use of his reserve behind a post. Hougoumont: reinforced again and again through the day,
+        three companies of the Coldstream held in reserve behind it sent to repulse the French who had got round to
+        the north (napoleon-series 'Hougoumont'; HistoryNet); La Haye Sainte reinforced by several hundred men
+        (erenow, Barbero); Gemioncourt lost, retaken, lost (Wikipedia, De Bas & Wommersom). Thresholds ASSUMED."""
+        free=[r for r in un.mem['reserves'] if r not in un.mem['reserve_used'] and W.unit_strength(C.u(r))>0]
+        if not free: return
+        seg=un.mem['post']
+        for gid in un.mem['garrison']:
+            rep=un.reports.get(gid)
+            if not rep: continue
+            st=rep[1]
+            lost=st.get('state') in ('ROUT','RALLY','RETIRE') or st.get('strength',1)<=5
+            # fed in once the post is attacked in earnest (its men have been firing a while), or sooner if it is shaken
+            # or losing men: Hougoumont's garrison was fed again and again while the attacks went on, not after it
+            # broke (napoleon-series 'Hougoumont'). Times and shares ASSUMED.
+            pressed=st.get('cs',0)>=1 or st.get('losses',0)>=getattr(self.E,'POST_FEED_LOSS',0.15) or \
+                    st.get('engaged_min',0)>=getattr(self.E,'POST_FEED_MIN',2.0)
+            if lost:
+                r=free.pop(0); un.mem['reserve_used'].append(r)
+                C.send(W,Order('ATTACK',r,un.id,seg,params=dict(storm=True),note=f'retake the post from which {C.u(gid).name} was driven'),T); return
+            if pressed:
+                r=free.pop(0); un.mem['reserve_used'].append(r)
+                C.send(W,Order('REINFORCE',r,un.id,seg,note=f'into the post to support {C.u(gid).name}'),T); return
     def brigade_reinforce(self,W,C,un,order,T):
         self.brigade_hold(W,C,un,order,T,kind='REINFORCE')
     def brigade_move(self,W,C,un,order,T):
@@ -143,6 +173,7 @@ class Doctrine:
     def brigade_monitor(self,W,C,un,T):
         o=un.order
         if o is None: return
+        if un.mem.get('reserves'): self._post_reserve(W,C,un,T)
         # relieving: once our line is close behind theirs, tell them to fall back through us
         if un.mem.get('relieving'):
             tgt=C.u(un.mem['relieving'])

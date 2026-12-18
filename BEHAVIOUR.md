@@ -194,3 +194,17 @@ adds a description ("lost his right arm to a roundshot") and a projected fate fr
 - A rider struck down, or whose horse is shot under him, keeps the horse's speed as he leaves the saddle: he falls
   from about 1.5 m and slides and rolls along the ground until friction stops him (physics; seat height and friction
   ASSUMED). At a gallop that is about 3 m in the air and 2-3 m along the ground; at a walk he slumps where he is.
+
+## Farms and walled posts (bench farm_fight_1815)
+- A farm or garden wall prepared for defence (ground 'loopholed wall'): about 6 ft with loopholes and firing steps
+  (Hougoumont); men behind it are covered but for the loophole (15% of balls get through, ASSUMED) and can look and
+  fire through it.
+- A solid wall or barricade blocks sight and fire across it when it stands more than a few metres from both the man
+  firing and his target (the wall he fires over and the one in front of his target are handled as cover). Before,
+  men outside a farm could shoot men across the yard straight through the far wall.
+- A line held along walls that turn through a right angle or more (two or three sides of a farm) is an all-round
+  defence: each man faces out over his own stretch of wall; an enemy beyond the 'flank' or fire over the far wall
+  does not count as being turned; the garrison does not give ground a few paces behind its wall - it holds or falls.
+- A wall is manned at the usual file spacing; men beyond what its length takes stand back 8-16 m as a reserve inside.
+- Near misses frighten in proportion to how exposed a man is (COVER_FEAR 1.0, ASSUMED: was 0.5 for the woods): a
+  man fully behind a loopholed wall feels about a seventh of the fright of one in the open.

@@ -171,16 +171,33 @@ def scene(name,seed=0):
         # an orchard to the south) on open ground; two French battalions come at it (Gemioncourt: the 5th Militia held
         # the farm, which was lost, retaken and lost again - Wikipedia citing De Bas & Wommersom; Hougoumont: attackers
         # met devastating fire as they broke cover, napoleon-series). The farm's south wall faces the attack.
-        d=reg('d','Militia battalion (farm)',450,(500,640),(0,1),'line',nation='netherlands',colours=1,exp='new-ish')
+        d=reg('d','Light battalion (farm)',400,(500,640),(0,1),'line',nation='hanoverian',colours=0,exp='veteran')
         a1=reg('a1','French 1st battalion',550,(430,1080),(0,-1),'column',nation='french',colours=1)
         a2=reg('a2','French 2nd battalion',550,(570,1080),(0,-1),'column',nation='french',colours=0)
         s=_spec(name,'napoleonic_1815',[[d],[dict(id='fb',name='French brigade',level='brigade',commander='Gauthier',children=[a1,a2])]],
-                [dict(t=0,kind='HOLD',to='d',objective=[(472,664),(528,664)]),
+                [dict(t=0,kind='HOLD',to='d',objective=[(473,642),(473,662),(527,662),(527,642)]),
                  dict(t=0,kind='ATTACK',to='fb',objective=[(440,664),(560,664)])],1200)
         G=s['map']['G']
         G[613:617,470:530]=12                                     # farm buildings along the north side of the yard
-        G[664:666,470:530]=14; G[615:666,470:472]=14; G[615:666,528:530]=14   # yard walls: south, west, east
+        G[664:666,470:530]=19; G[615:666,470:472]=19; G[615:666,528:530]=19   # yard walls, loopholed: south, west, east
         G[666:720,460:540]=10                                     # orchard south of the wall
+        return s
+    if name=='post_reserve_1815':
+        # the walled farm of farm_fight_1815 held by a light battalion, with a line battalion of the same brigade
+        # 200 m behind it in reserve; three French battalions come at it. Does the brigadier feed his reserve into the
+        # post when it is hard pressed, or send it to retake the post if the garrison is driven out (Hougoumont,
+        # La Haye Sainte, Gemioncourt)?
+        s=scene('farm_fight_1815',seed); s['name']=name
+        g=reg('g','Light battalion (farm)',300,(500,640),(0,1),'line',nation='hanoverian',colours=0)
+        r=reg('r','Reserve battalion',500,(500,440),(0,1),'line',nation='british',colours=2)
+        a1=reg('a1','French 1st battalion',550,(400,1080),(0,-1),'column',nation='french',colours=1)
+        a2=reg('a2','French 2nd battalion',550,(500,1100),(0,-1),'column',nation='french',colours=0)
+        a3=reg('a3','French 3rd battalion',550,(600,1080),(0,-1),'column',nation='french',colours=0)
+        s['forces']=[[dict(id='bb',name='British brigade',level='brigade',commander='Byng',traits=dict(aggression=0.6),children=[g,r])],
+                     [dict(id='fb',name='French brigade',level='brigade',commander='Bauduin',children=[a1,a2,a3])]]
+        s['orders']=[dict(t=0,kind='HOLD',to='bb',objective=[(473,642),(473,662),(527,662),(527,642)],params=dict(reserve=['r'])),
+                     dict(t=0,kind='ATTACK',to='fb',objective=[(420,664),(580,664)])]
+        s['end']='15:30'
         return s
     if name=='zulu_wall_1879':
         # a company with Martini-Henrys behind a 4 ft mealie-bag wall on a low ledge; an ibutho of 600 comes at it from
@@ -243,7 +260,7 @@ def scene(name,seed=0):
 
 SCENES=['square_cav','line_cav_flank','rally_cav','rear_about','firefight_1815','firefight_1862','assault_wall_1862','artillery_open','artillery_ridge',
         'succession_square','lane_misread','lane_hold','column_vs_line_1815','artillery_column',
-        'cover_hold_1862','cover_attack_wall_1862','reverse_slope_1815','conceal_crops_1815','guns_squares_1815','flank_attack_1862','cav_reserve_1815','wood_fight_1815','farm_fight_1815']
+        'cover_hold_1862','cover_attack_wall_1862','reverse_slope_1815','conceal_crops_1815','guns_squares_1815','flank_attack_1862','cav_reserve_1815','wood_fight_1815','farm_fight_1815','post_reserve_1815']
 
 # ---------------------------------------------------------------------------------------------------------------
 def background(spec,path,ppm=2.0):

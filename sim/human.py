@@ -188,7 +188,8 @@ class Human:
         moral effect beyond its numbers (du Picq ch. I: 50 horsemen on the Austrian flank at Arcola led to a position
         being given up); envelopment, encirclement or penetration was the commonest reason a force gave up an attack
         or a defence - 33% of 52 engagements, and an adjacent unit withdrawing another 13% (McQuie 1987, 'Battle
-        Outcomes', via the Dupuy Institute). A square faces every way and is exempt. Rates ASSUMED."""
+        Outcomes', via the Dupuy Institute). A square faces every way and is exempt, and so is a garrison holding a walled farm or enclosure all round
+        (its walls face every way: Hougoumont was invested on several sides and held). Rates ASSUMED."""
         H=self.H
         if W.step_n%16: return
         dt=dt*2
@@ -196,6 +197,7 @@ class Human:
         for un in W.regs:
             mem=un.mem
             if mem.get('arm')!='infantry' or mem.get('formation') in ('square','rally','rear_about') or mem.get('state') in (None,'ROUT'): continue
+            if mem.get('all_round') and mem.get('state')=='HOLD': continue
             if 'h' not in mem or 'c' not in mem: continue
             m=un.men[W.fit(un.men)]
             if len(m)<20: continue

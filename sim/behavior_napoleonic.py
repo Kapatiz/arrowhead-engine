@@ -85,6 +85,7 @@ class Behavior(MusketBehavior):
             W.slotface[m]=base+self.slot_facing(un,W.slotx[m],W.sloty[m],kind)
             if kind in ('square','rally','rear_about') and un.mem.get('state') in ('FIRE','HOLD','ADV'):
                 idle=m[W.ranks(m)]; W.face[idle]=W.slotface[idle]
+        self._feature_facing(W)
         if sn%8==3:
             for un in W.regs:
                 mem=un.mem

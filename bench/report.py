@@ -7,6 +7,11 @@ def _cav(r): return [g for g in r['regs'] if g['arm']=='cavalry']
 def _down(g): return (g['n']-g['fit'])/max(g['n'],1)
 
 TARGETS={
+ 'farm_fight_1815':[
+   ('a battalion holding a walled farm is not driven out by twice its number within 20 minutes of the first shot',lambda r: _held_for(r,0,1200),0.6,
+    'La Haye Sainte: about 400 KGL held nearly five hours against repeated attacks until their ammunition ran out (historynewsnetwork, Simms; Wikipedia); Hougoumont held nine hours (warfarehistorynetwork). Gemioncourt (a militia battalion) was lost, retaken and lost (Wikipedia). Window and odds ASSUMED'),
+   ('behind the walls it loses far fewer men than the attackers (ratio <=0.5)',lambda r: _cover_ratio(r) is not None and _cover_ratio(r)<=0.5,0.6,
+    'Hougoumont: the first assault from the wood cost the French about 1,500 men to the Guards firing from behind the garden wall (Oxford Waterloo 200; weaponsandwarfare). Ratio ASSUMED'),],
  'wood_fight_1815':[
    ('a battalion holding a wood is not driven out by twice its number within 15 minutes of the first shot',lambda r: _held_for(r,0,900),0.6,
     'Bossu Wood: the Nassauers held the wood from about 14:00 until Jerome cleared it after 16:15 (napoleon-series ch. 3; Wikipedia). Hougoumont copse: lost to the first attack of a whole division (weaponsandwarfare). Window and odds ASSUMED'),
