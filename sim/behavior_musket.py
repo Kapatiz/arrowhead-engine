@@ -90,9 +90,9 @@ class Behavior:
             seg=o.objective if isinstance(o.objective,Polyline) else Polyline(o.objective)
             if k=='HOLD': seg=self._snap_to_cover(W,un,seg,T)
             m=self._fit_men(W,un); sgn=-1.0 if float(mem['h']@seg.normal(seg.length/2))>0 else 1.0   # our side = behind the way we face
-            ranks=2 if k=='HOLD' else 4; files=int(math.ceil(len(m)/ranks))
+            ranks=o.params.get('ranks',2) if k=='HOLD' else 4; files=int(math.ceil(len(m)/ranks))
             ss=np.linspace(min(1.0,seg.length/2),max(seg.length-1.0,seg.length/2),files)
-            ds=[sgn*1.3,-sgn*0.2] if k=='HOLD' else [sgn*(2.0+0.9*r) for r in range(4)]
+            ds=([sgn*1.3,-sgn*0.2][:ranks] if ranks<=2 else [sgn*(1.3-0.9*r) for r in range(ranks)]) if k=='HOLD' else [sgn*(2.0+0.9*r) for r in range(4)]
             tg=np.concatenate([seg.point(ss,d) for d in ds])[:len(m)]
             o_=np.argsort(seg.project(W.pos[m])[0]+0.01*np.arange(len(m)))
             rank_of=np.repeat(np.arange(ranks),files)[:len(m)]; srt=np.lexsort((np.tile(np.arange(files),ranks)[:len(m)],rank_of))
@@ -849,6 +849,10 @@ class Behavior:
                 rc=np.sort(rng.integers(3,d_.shape[1],(len(sh),3)),1); cols=np.c_[np.tile([0,1,2],(len(sh),1)),rc]
                 d_=np.take_along_axis(d_,cols,1); i_=np.take_along_axis(i_,cols,1)
             dmin=d_[:,0]; rate=np.where(dmin<60,E.RPM_CLOSE,E.RPM_BASE)/60.0*np.where(giving[sh],0.5,1.0)
+            if hasattr(E,'RPM_BANDS'):                # rate by range bands (eras/zulu_1879.py: volley far, independent close)
+                rb=np.full(len(sh),E.RPM_BANDS[-1][1])
+                for lim,r_ in reversed(E.RPM_BANDS): rb=np.where(dmin<=lim,r_,rb)
+                rate=rb/60.0*np.where(giving[sh],0.5,1.0)
             rate=rate*self._weapon_rate(W,sh)        # the rifle loads slower; a fouled barrel slower still
             vol=volley[sh]&~W.vfired[sh]
             fire=(rng.random(len(sh))<rate*FD*np.isfinite(dmin))|(vol&(rng.random(len(sh))<FD/1.5))
@@ -1084,7 +1088,7 @@ class Behavior:
         # The point kills more often than the edge (de Brack: 'Thrust, thrust ... you will throw to the ground all you
         # touch', via Gevaert, Acta Periodica Duellatorum 2016; a cut 'much easier to survive', ibid.): no count found,
         # THRUST_X ASSUMED.
-        lm={'roundshot':3.0,'shell':3.0,'canister':3.0,'sabre':0.23,'lance':0.23,'bayonet':0.23,'sword':0.23*THRUST_X}.get(W.cause[0],1.0)
+        lm={'roundshot':3.0,'shell':3.0,'canister':3.0,'sabre':0.23,'lance':0.23,'bayonet':0.23,'sword':0.23*THRUST_X,'assegai':getattr(E,'ASSEGAI_KILL_X',1.0)}.get(W.cause[0],1.0)
         pk=min(0.75,hs['killed']*lm); r_=hs['killed']+(r_-pk)*(1-hs['killed'])/(1-pk) if r_>=pk else r_*hs['killed']/max(pk,1e-9)
         if W.cond[j]!=FIT or r_<hs['killed']:
             W.alive[j]=False; W.dead_t[j]=T; W.health[j]=0; W.bleed[j]=0; W.on_casualty(j,'killed')

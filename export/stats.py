@@ -26,7 +26,7 @@ KINDS=[('courier',r'courier sent|courier to .* hit|order lost'),
        ('fire',r'opens fire|stands and fires|halts and opens fire'),
        ('move',r'moves onto|falls back to rally|presses forward|halts to dress|skirmishers fall back'),
        ('order',r': (ATTACK|HOLD|SUPPORT|MOVE|REINFORCE|WITHDRAW|REFUSE_FLANK|RELIEVE)\b|relieve')]
-CAUSE_NAMES=['unknown','musket','rifle','lance','sabre','bayonet','roundshot','shell','canister','bled','trampled','sword']
+CAUSE_NAMES=['unknown','musket','rifle','lance','sabre','bayonet','roundshot','shell','canister','bled','trampled','sword','assegai']
 KIND_NAMES=['killed','incapacitated','stunned','wounded','captured','died of wounds','recovered','unhorsed','evacuated']
 
 def _clock(t0,t):

@@ -71,6 +71,9 @@ class World:
                 ids=[]
                 for k in range(n):
                     p=c+l*off[k,0]+h*off[k,1]
+                    if node.get('firearms') is not None:          # a body armed mostly with spears: some carry a gun
+                        wpn=1 if rng.random()<node['firearms'] else 2
+                        ids.append(add_man(p[0],p[1],side,r,PRIVATE,wpn,ex,node.get('rounds',15) if wpn==1 else 0,arm)); continue
                     ids.append(add_man(p[0],p[1],side,r,PRIVATE,int(rng.random()<sb),ex,0 if arm else node.get('rounds',40),arm))
                 un.men=np.array(ids,int)
                 for k,(dx,dy) in enumerate([(0,-8),(-off[:,0].max()*0.6,-5),(off[:,0].max()*0.6,-5)]):    # colonel, lt col, major
@@ -288,7 +291,7 @@ class World:
     SHOUTS=('','charge','cheer','orders','panic','battle_cry')
     # ---------------- casualty stream (for live tickers and statistics; every man who goes down, is taken or dies)
     CASUALTY_KINDS=('killed','incapacitated','stunned','wounded','captured','died_of_wounds','recovered','unhorsed','evacuated')
-    CAUSES=('unknown','musket','rifle','lance','sabre','bayonet','roundshot','shell','canister','bled','trampled','sword')
+    CAUSES=('unknown','musket','rifle','lance','sabre','bayonet','roundshot','shell','canister','bled','trampled','sword','assegai')
     DUST_GROUND={0:0.3,1:0.0,2:0.05,4:0.2,6:1.0,7:0.2,8:0.02,9:0.8,10:0.2,13:0.6,15:0.9}   # by ground code (ASSUMED): roads and ploughland worst
     def _raise_dust(self,dt):
         """men, horses and gun teams moving on dry ground raise dust; a horse at the trot or gallop far more than a man

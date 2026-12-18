@@ -7,6 +7,13 @@ Never touch the audio engine (battle-audio.js, drums, narration): write an "AUDI
 Run the full bench at least once per batch; a change that turns a PASS into a FAIL is fixed or reverted.
 
 ## Open (top first)
+P. PARKED 2026-12-17 at Kenny's request ("disregard. quatre bras focus"): Rorke's Drift and Isandlwana (1879).
+   Done so far: research/rorkes_drift_sources.md; eras/zulu_1879.py (Martini-Henry battle hit rates and rates of fire
+   after Knight/Whitehouse, Zulu firearms, assegai kill share from Rorke's Drift); sim/behavior_zulu.py (draft ibutho
+   behaviour: approach, rush at 50 yd, recoil to cover, come on again; close fight spear vs bayonet - NOT yet working:
+   in the first test the ibutho was still run by the musket layer); ground codes 17 barricade, 18 bush; bench scene
+   zulu_wall_1879 (not in SCENES). Next when resumed: fix skip() for impi units, tune on zulu_wall_1879, then the
+   Rorke's Drift map and battle file, then Isandlwana research.
 0. (DONE 2026-12-17, research/weapons_sources.md) Individual weapons: fouling, flint wear, Baker rifle curve and rate,
    thrust vs cut, fear by weapon, bodies thrown by shells. Left open: carbines and pistols (researched, not modelled -
    no casualty figures; 0c), THRUST_X and the fouling slow-down are ASSUMED until a count is found.

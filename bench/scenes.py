@@ -152,6 +152,22 @@ def scene(name,seed=0):
         return _spec(name,'musket_1860s',[[d],[a]],
                      [dict(t=0,kind='HOLD',to='d',objective=[(350,660),(650,660)]),
                       dict(t=0,kind='ATTACK',to='a',objective=[(350,660),(650,660)])],900,wall=(250,540,750))
+    if name=='zulu_wall_1879':
+        # a company with Martini-Henrys behind a 4 ft mealie-bag wall on a low ledge; an ibutho of 600 comes at it from
+        # 450 m, with bush 100 m in front of the wall to fall back into (Rorke's Drift, first rush: checked within 50 yd
+        # and driven back into the bush - Chard). Does it rush, recoil to cover and come on again?
+        d=reg('d','Company at the wall',90,(500,664),(0,-1),'line',colours=0,rounds=200); d.update(no_companies=True,no_roles=True)
+        z=dict(id='z',name='Ibutho',level='regiment',strength=600,pos=(500,220),facing=(0,1),formation='line',arm='impi',
+               nation='zulu',colours=0,experience='zulu',rounds=15,firearms=0.12,no_companies=True,no_roles=True,
+               traits=dict(aggression=0.9))
+        s=_spec(name,'zulu_1879',[[d],[z]],
+                [dict(t=0,kind='HOLD',to='d',objective=[(430,660),(570,660)],params=dict(ranks=1)),
+                 dict(t=0,kind='ATTACK',to='z',objective=[(440,657),(560,657)],params=dict(cover=[(500,575),(430,580),(570,580)]))],1500,wall=(430,660,570,17))
+        G=s['map']['G']; H=s['map']['H']
+        G[560:590,400:600]=18                                   # bush
+        H[662:,:]=1.3                                           # the shelf the post stands on: a 4-5 ft bank (Knight)
+        s['side_letters']=['B','Z']
+        return s
     if name=='reverse_slope_1815':
         # the battalion of artillery_ridge, but standing on the forward slope in full view of the battery: does it go
         # back over the crest out of sight (Wellington: infantry moved to the reverse slope and lay down)?

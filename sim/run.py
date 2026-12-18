@@ -4,7 +4,8 @@ import sys, os, pickle, importlib, time
 sys.path.insert(0,'/home/claude')
 from battlesim.sim.world import World
 ERAS={'musket_1860s':('battlesim.eras.musket_1860s','battlesim.command.doctrine_musket:Doctrine','battlesim.sim.behavior_musket:Behavior'),
-      'napoleonic_1815':('battlesim.eras.napoleonic_1815','battlesim.command.doctrine_musket:Doctrine','battlesim.sim.behavior_napoleonic:Behavior')}
+      'napoleonic_1815':('battlesim.eras.napoleonic_1815','battlesim.command.doctrine_musket:Doctrine','battlesim.sim.behavior_napoleonic:Behavior'),
+      'zulu_1879':('battlesim.eras.zulu_1879','battlesim.command.doctrine_musket:Doctrine','battlesim.sim.behavior_zulu:Behavior')}
 def _cls(s): m,c=s.split(':'); return getattr(importlib.import_module(m),c)
 def build(battle):
     spec=importlib.import_module(f'battlesim.battles.{battle}.battle').spec()

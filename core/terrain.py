@@ -32,6 +32,9 @@ GROUND={
 14:dict(name='stone wall',  speed=0.20,veg=1.2,conceal=0.200,disrupt=0.85,cover=0.40,wet=0.20),
 15:dict(name='rubble',      speed=0.35,veg=1.5,conceal=0.150,disrupt=0.70,cover=0.45,wet=0.30),   # city fighting (WWII)
 16:dict(name='snow field',  speed=0.60,veg=0.0,conceal=0.000,disrupt=0.20,cover=1.00,wet=0.60),
+# 1879: mealie-bag and biscuit-box barricades about 4 ft high (Rorke's Drift); bush and scrub. ASSUMED like the others
+17:dict(name='barricade',   speed=0.04,veg=1.2,conceal=0.200,disrupt=0.90,cover=0.40,wet=0.04),
+18:dict(name='bush',        speed=0.70,veg=2.0,conceal=0.150,disrupt=0.40,cover=0.90,wet=0.60),
 }
 # Cover against small-arms fire, by the line of fire (not the square a man stands on):
 #   obst_h  - height (m) of protection an obstacle gives a man close behind it (within ~2.5 m, on the far side from
@@ -41,8 +44,8 @@ GROUND={
 # Cover stops bullets, concealment only hides (US Army basic soldier skills: "will not stop a bullet"; trees, walls,
 # folds in the ground do). All heights and shares ASSUMED: stone field walls ~1.1 m, rail fences ~1.2 m with gaps.
 COVER={3:dict(obst_h=1.5,perm=0.75), 11:dict(obst_h=1.2,perm=0.8), 12:dict(obst_h=3.0,perm=0.0),
-       14:dict(obst_h=1.1,perm=0.0), 15:dict(obst_h=0.8,perm=0.3)}
-AREA_COVER={8:0.7, 10:0.9, 15:0.6}
+       14:dict(obst_h=1.1,perm=0.0), 15:dict(obst_h=0.8,perm=0.3), 17:dict(obst_h=1.2,perm=0.0)}   # 17: 4 ft of mealie bags (Daily Mail, after Knight)
+AREA_COVER={8:0.7, 10:0.9, 15:0.6, 18:0.9}
 MAN_H=(1.75,1.10,0.35)          # standing, kneeling, lying - height a man presents (m), ASSUMED
 V_FREE=1.34; RHO_MAX=5.4; GAMMA=1.913
 def weidmann(rho):
