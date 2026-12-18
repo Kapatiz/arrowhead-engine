@@ -631,13 +631,17 @@ class Roles:
                 c = np.asarray(un.mem['c'], float); h = _unit(un.mem['h'])
                 for x in men: W.act[x] = STRAGGLE; W.act_goal[x] = c - h * 3.0
                 d = np.hypot(*(pos[men] - (c - h * 3.0)).T)
-                if (d < 10).mean() > 0.5 or T - tr['t'] > 900:
-                    m = un.men[W.fit(un.men)]
+                back_ = (d < 10).mean() > 0.5
+                if back_ or T - tr['t'] > 900:
+                    # a party that has not got back after 15 minutes brings nothing: the men are lost, straggling or
+                    # held up (before, its rounds were handed out anyway on the timeout)
+                    m = un.men[W.fit(un.men)] if back_ else np.zeros(0, int)
+                    if not back_: W.Cmd.log.append((T, f'{un.name}: the ammunition party does not come back'))
                     if len(m):
                         rounds = Tb['ammo_box'] * max(1, len(men) // 2)
                         give = np.full(len(m), rounds // len(m)); W.ammo[m] = np.minimum(W.ammo[m] + give, 80)
                     for x in men: W.act[x] = IN_RANKS; W.sub[x] = 0
-                    W.Cmd.log.append((T, f'{un.name}: ammunition brought up'))
+                    if back_: W.Cmd.log.append((T, f'{un.name}: ammunition brought up'))
                     un.mem['ammo_trip'] = None
 
     # ------------------------------------------------------------------ for the recorder and exports

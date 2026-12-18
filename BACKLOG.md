@@ -25,7 +25,7 @@ P. PARKED 2026-12-17 at Kenny's request ("disregard. quatre bras focus"): Rorke'
 A. (DONE 2026-12-18, bench v23 46/7 + wall6 rerun; merged) Ammunition for posts: brigade carts (post_ammo_1815), dry garrisons
    overrun (post_noammo_1815), attackers go in when the fire dies, cover window 5 m. Open: sim/roles.py ammunition
    parties hand out rounds after 900 s even if the men never got back (a timeout, not a delivery) - decide whether a
-   party that does not return should bring nothing.
+   party that does not return should bring nothing. DONE 2026-12-18: it brings nothing (log line says so).
    v23 vs v22: farm_fight losses now about 1:4 in the garrison's favour (was ~1:2). assault_wall_1862 fell to 2/3 by
    one seed (defenders 2 down vs attackers 4 - single-digit counts, noise; the real issue is item 1, too few 1862
    casualties). cover_hold 4/6 on a 6-seed rerun. farm_keep garrison made green (a veteran one is no longer shaken
@@ -43,7 +43,11 @@ D. (DONE 2026-12-18, bench v21 45 PASS / 5 FAIL, merged to main) Defence tactics
    no casualty figures; 0c), THRUST_X and the fouling slow-down are ASSUMED until a count is found.
 0c. Cavalry carbines/pistols: flankers skirmishing, a halted body firing at a charge. Only if a fight's outcome needs it.
 0b. (CHECKED 2026-12-17) Dust: only qualitative sources found (research/dust_sources.md) - behaviour matches them (dry roads, columns traced at a distance, rain lays it, cavalry clouds); all amounts stay ASSUMED until a measurement is found.
-1. (DONE 2026-12-17: men behind walls crouch and rise to fire, assault_wall 3/3) assault_wall_1862: defenders behind the wall do not lose far less than attackers (0/3). Diagnosis 2026-12-17:
+1. NOTE 2026-12-18: 'the average engaged soldier fired ca. 20 rounds in a battle' (civilwartalk, weak) and Hess: most
+   combat at just under 100 yards - over a battle of hours that is ~0.2-0.3 rounds a man a minute, so the low 1860s
+   rate may be right on average; the 1862 wall checks are noisy because a 15-minute scene gives single-digit losses.
+   Lengthen those scenes or run 6+ seeds before refitting anything.
+1a. (DONE 2026-12-17: men behind walls crouch and rise to fire, assault_wall 3/3) assault_wall_1862: defenders behind the wall do not lose far less than attackers (0/3). Diagnosis 2026-12-17:
    only ~14 casualties among ~1,000 men in 15 min at ~95 m; about 300 rounds per casualty is plausible, so the fault is
    the RATE of fire (~0.3 rounds a man a minute). Find sourced 1860s battle rates (Hess, Griffith: rounds carried and
    expended per engagement) and refit; firefight_1862 shows the same low losses. Then recheck the wall ratio.
