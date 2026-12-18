@@ -163,7 +163,12 @@ def main():
     from battlesim.bench.scenes import SCENES
     sc=sys.argv[3].split(',') if len(sys.argv)>3 else SCENES
     os.makedirs(os.path.join(HERE,'results'),exist_ok=True); path=os.path.join(HERE,'results',f'{tag}.jsonl')
-    jobs=[(s,k) for s in sc for k in range(seeds)]
+    # scenes whose checks are borderline or count only a handful of men get twice the runs, so a pass or fail is not
+    # one lucky seed (with 3 runs the flank checks swung between 1/3 and 3/3 on the same code)
+    EXTRA={'flank_attack_1862':2,'assault_wall_1862':2,'cover_hold_1862':2,'lane_misread':2,'lane_hold':2,
+           'firefight_1815':2,'firefight_1862':2,'artillery_open':2}
+    if os.environ.get('NO_EXTRA'): EXTRA={}
+    jobs=[(s,k) for s in sc for k in range(seeds*EXTRA.get(s,1))]
     # RESUME=1: keep the runs already in the file (a bench cut off by a restart carries on where it stopped)
     mode='w'
     if os.environ.get('RESUME') and os.path.exists(path):
