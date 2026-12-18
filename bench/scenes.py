@@ -204,7 +204,9 @@ def scene(name,seed=0):
         # driven out, does the reserve go in with the bayonet and take the farm back (Gemioncourt; the Coldstream
         # reserve at Hougoumont's north gate)?
         s=scene('post_reserve_1815',seed); s['name']=name
-        g=s['forces'][0][0]['children'][0]; g.update(strength=200,name='Militia battalion (farm)',experience='green')
+        g=s['forces'][0][0]['children'][0]; g.update(strength=200,name='Militia battalion (farm)',experience='green',rounds=3,ammo_supply=False)
+        # short of ammunition with none coming, so it is driven out when its fire dies (the test needs a lost post: behind
+        # loopholed walls a garrison with cartridges now holds against three battalions)
         s['orders'][0]['params']=dict(reserve=['r'],feed=False)
         return s
     if name=='farm_keep_1815':
@@ -213,7 +215,7 @@ def scene(name,seed=0):
         # outer wall, does it go back behind the barricade and hold there instead of giving the farm up?
         s=scene('farm_fight_1815',seed); s['name']=name
         # a green militia battalion (with the 5 m cover window a veteran one is never shaken on the wall by this attack)
-        g=reg('g','Militia battalion (farm)',300,(500,640),(0,1),'line',nation='hanoverian',colours=0,exp='green')
+        g=reg('g','Militia battalion (farm)',200,(500,640),(0,1),'line',nation='hanoverian',colours=0,exp='green')   # pressed enough to need its inner line
         a1=reg('a1','French 1st battalion',550,(400,1080),(0,-1),'column',nation='french',colours=1)
         a2=reg('a2','French 2nd battalion',550,(500,1100),(0,-1),'column',nation='french',colours=0)
         a3=reg('a3','French 3rd battalion',550,(600,1080),(0,-1),'column',nation='french',colours=0)

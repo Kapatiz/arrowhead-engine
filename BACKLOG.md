@@ -7,6 +7,14 @@ Never touch the audio engine (battle-audio.js, drums, narration): write an "AUDI
 Run the full bench at least once per batch; a change that turns a PASS into a FAIL is fixed or reverted.
 
 ## Open (top first)
+G. (2026-12-18) Attacks on a walled post stall: with the lower 1815 fire rate and the 5 m cover window the attackers
+   halt ~40 m off, the garrison crouches behind its loopholed walls holding its fire, and both sides sit there quiet
+   for many minutes (post_retake seed 0: nobody driven out in 25 min). Historically posts were assaulted - gates
+   forced, walls climbed (Hougoumont's north gate, Legros; La Haye Sainte's barn) - and the assaults usually failed
+   bloodily against a garrison with cartridges. Needs: attackers whose objective is a post go in after a short fire
+   (sourced timing), and the garrison fires steadily rather than holding for a volley that never comes. The two
+   post test scenes were made weaker (farm_keep 200 green; post_retake 200 green with 3 rounds) so the condition each
+   tests still happens (v29 + pk3: both pass).
 F. (2026-12-18) Musketry lethality, both eras, against Griffith's 1-2 men hit a minute per regiment (new check in
    firefight_1815/1862) and hundreds of rounds per hit. 1815 hit 5-8 a minute at 1% a shot: BATTLE_FACTOR 0.03 ->
    0.009 (~0.3% a shot). 1862 sits at 0.2-1.2 a minute (3/6) - at or under the low end; Rosecrans 145 shots a
