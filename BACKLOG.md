@@ -7,7 +7,7 @@ Never touch the audio engine (battle-audio.js, drums, narration): write an "AUDI
 Run the full bench at least once per batch; a change that turns a PASS into a FAIL is fixed or reverted.
 
 ## Open (top first)
-G. (2026-12-18, assault rules added - v30 pending) Attacks on a walled post stall: with the lower 1815 fire rate and the 5 m cover window the attackers
+G. (DONE 2026-12-18, v30 49 PASS / 6 FAIL) Attacks on a walled post stall: with the lower 1815 fire rate and the 5 m cover window the attackers
    halt ~40 m off, the garrison crouches behind its loopholed walls holding its fire, and both sides sit there quiet
    for many minutes (post_retake seed 0: nobody driven out in 25 min). Historically posts were assaulted - gates
    forced, walls climbed (Hougoumont's north gate, Legros; La Haye Sainte's barn) - and the assaults usually failed
