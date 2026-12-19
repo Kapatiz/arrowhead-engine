@@ -21,6 +21,10 @@ import math, numpy as np
 from scipy.spatial import cKDTree
 from battlesim.core.geometry import Polyline, unit
 from battlesim.core.terrain import MAN_H
+import os as _os
+# threads for the big neighbour queries in combat: 1 by default (the bench already runs one battle per core); set
+# BATTLESIM_WORKERS=-1 to use every core for a single large battle
+_WK=int(_os.environ.get('BATTLESIM_WORKERS','1'))
 
 FIT,WALKW,INCAP,KO=0,1,2,3
 PRIVATE,OFFICER,RIDER,COLORS=0,1,2,3
@@ -967,7 +971,7 @@ class Behavior:
             # nearest enemy for every man (it sets his rate of fire), the wider choice of targets only for the men who
             # fire this step (was: thirty neighbours for every man, a third of the step in a large battle)
             etree=cKDTree(pos[en],balanced_tree=False,compact_nodes=False); KQ=min(30,len(en)); RQ=min(320,W.ENV.vis_range*1.5)
-            dmin=np.asarray(etree.query(pos[sh],k=1,distance_upper_bound=RQ,workers=-1)[0]).reshape(len(sh)); rate=np.where(dmin<60,E.RPM_CLOSE,E.RPM_BASE)/60.0*np.where(giving[sh],0.5,1.0)
+            dmin=np.asarray(etree.query(pos[sh],k=1,distance_upper_bound=RQ,workers=_WK)[0]).reshape(len(sh)); rate=np.where(dmin<60,E.RPM_CLOSE,E.RPM_BASE)/60.0*np.where(giving[sh],0.5,1.0)
             if hasattr(E,'RPM_BANDS'):                # rate by range bands (eras/zulu_1879.py: volley far, independent close)
                 rb=np.full(len(sh),E.RPM_BANDS[-1][1])
                 for lim,r_ in reversed(E.RPM_BANDS): rb=np.where(dmin<=lim,r_,rb)
@@ -1084,7 +1088,7 @@ class Behavior:
                 if key not in pair: pair[key]=(b_<0) or (a_<0) or not knows(regs[b_],a_,T,30.0)
                 unseen[k_]=pair[key]
             if all_tree is None: all_tree=cKDTree(pos,balanced_tree=False,compact_nodes=False)
-            nbr=all_tree.query_ball_point(pos[tj],3.0,workers=-1)
+            nbr=all_tree.query_ball_point(pos[tj],3.0,workers=_WK)
             HH=W.human.H; ff,rf=HH.get('flank_fear',1.0),HH.get('rear_fear',1.0)
             # all shots at once (was a loop over shots calling cover_factor for each: a large part of the step)
             ln_=np.fromiter((len(x) for x in nbr),int,len(nbr))
@@ -1138,7 +1142,7 @@ class Behavior:
                     u=(pos[tj[mi]]-pos[sh[mi]])/np.maximum(dist[mi],1e-6)[:,None]
                     steps=np.arange(0.5,PO['max_m'],0.5)
                     P2=pos[tj[mi]][:,None,:]+u[:,None,:]*steps[None,:,None]
-                    dq,iq=cKDTree(pos[foes],balanced_tree=False,compact_nodes=False).query(P2.reshape(-1,2),distance_upper_bound=PO['corridor'],workers=-1)
+                    dq,iq=cKDTree(pos[foes],balanced_tree=False,compact_nodes=False).query(P2.reshape(-1,2),distance_upper_bound=PO['corridor'],workers=_WK)
                     dq=dq.reshape(len(mi),-1); iq=iq.reshape(len(mi),-1)
                     mounted=(W.role==RIDER)|(getattr(W,'arm',np.zeros(W.N,np.int8))==1)
                     if getattr(W,'leaders',None) is not None: mounted=mounted|(W.leaders.kind==1)
