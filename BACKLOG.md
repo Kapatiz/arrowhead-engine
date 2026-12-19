@@ -26,6 +26,13 @@ F. (2026-12-18) Musketry lethality, both eras, against Griffith's 1-2 men hit a 
    Later: eras/weapons_1862.py already fits the 1860s to Rosecrans and Griffith's 1.65 casualties a minute for two
    400-man regiments; the check now uses that (0.8-4 a minute between two regiments). 1815 was 4+ a minute at ~1 round
    a man a minute: RPM_BASE/CLOSE halved to 1.0/1.25 (drill 2-3, NPS; sustained battle rate lower, as fitted for 1862).
+S2. (2026-12-19) Scale, 36k men in combat (/tmp/perf2-style test, 30 battalions a side firing): 0.221 -> 0.119 s a step.
+   Combat built a k-d tree of all enemies per holding battalion and of all men per side per call - now one per call;
+   30-neighbour target search only for the men who fire this step (nearest enemy alone for the rest); pass-on balls,
+   leader influence (sparse leader-man pair matrix) and officer placement output vectorised - leader changes checked
+   identical to the old code on a saved state; unit centres cached within a step; unbalanced k-d trees (faster to build).
+   v33 48/7: the shifts against v32 are run-to-run chance - firefight_1815 officer ratio over 12 seeds old 1.75, new
+   1.69, and seeds 6-11 alone 1.70 vs 1.72. BATTLESIM_WORKERS=-1 threads the big queries (no gain on this 2-core box).
 S. (2026-12-18) Speed: the same 120 s of the post_reserve fight went from 34.7 s to 16.1 s. The C crowd step cleared a
    grid of 0.44 m cells over the whole map (7 million cells, 7 ms a step) - cells are now at least 2 m (0.5 ms); the
    officers' placement called np.percentile four times per company per step; morale contagion and near-miss fear were

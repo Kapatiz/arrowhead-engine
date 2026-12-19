@@ -5,7 +5,7 @@
 Per step (DT): weather -> command (couriers, succession, reports, decisions) -> regiment behaviour (wanted moves) ->
 officers and couriers ride -> crowd movement (C core) -> combat (every 2nd step) -> morale, fatigue -> record.
 """
-import zlib
+import zlib, os
 import math, time, pickle, numpy as np, cv2
 from scipy.spatial import cKDTree
 from battlesim.core.crowd import Crowd
@@ -508,7 +508,7 @@ class World:
         self.want[:]=out_w; self.speed[:]=self.cur_speed
     def step(self):
         T=self.T; DT=self.DT; E=self.E; C=self.C
-        self._uc_cache=(self.step_n,{})              # unit centres are cached only inside a step
+        self._uc_cache=(self.step_n,{}) if not os.environ.get('NO_UC_CACHE') else None   # unit centres are cached only inside a step
         self.ENV.update(T,DT); self.TER.apply_weather(self.ENV.wetness,self.ENV.snow)
         if self.step_n%5==0: self.ENV.step_smoke(5*DT)
         if self.step_n%8==3: self._raise_dust(8*DT)
