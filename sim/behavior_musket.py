@@ -597,7 +597,9 @@ class Behavior:
                         W.Cmd.log.append((T,f'{un.name} goes into the post it was sent to retake')); continue
             # -- charge: only a steady battalion, and only at an enemy it can see wavering or giving ground close in front
             doct=mem.get('volley_doctrine') and T-mem.get('volley_t',-1e9)<=20          # the charge that follows the volley
-            if sn%16==9 and st in ('FIRE','WAIT') and not mem.get('support') and mem.get('charges',0)<2 and (cs==0 or (doct and cs<=1)) and lost<0.35 \
+            # (two charges for an ordinary attack; assaults on a post, or on a line whose fire has died, may go in up to
+            #  four times - Hougoumont saw assault after assault; the number ASSUMED)
+            if sn%16==9 and st in ('FIRE','WAIT') and not mem.get('support') and mem.get('charges',0)<4 and (cs==0 or (doct and cs<=1)) and lost<0.35 \
                and mem.get('formation') not in ('square','rally','rear_about') and mem.get('arm')!='cavalry':
                 # foot charge foot: nobody leaves a square or runs at horsemen with the bayonet
                 en=np.nonzero(up&(W.side!=un.side)&(W.cond==FIT)&(W.role==PRIVATE)&~W.captured&(W.arm==0)&~W.skirm)[0]
@@ -609,6 +611,13 @@ class Behavior:
                     NP=getattr(E,'NATION_PRACTICE',{}).get(mem['spec'].get('nation',''),{})
                     cav_=NP.get('charge_after_volley'); after_volley=bool(cav_ and mem.get('volley_doctrine') and cav_[0]<=T-mem.get('volley_t',-1e9)<=cav_[1])
                     storm=bool(mem.get('storm'))
+                    # a battalion sent against a farm or walled post does not stand firing at its loopholes for ever:
+                    # after a while it goes in at the walls and gates with the bayonet, and goes in again later if
+                    # thrown back (Hougoumont: assault after assault through the day, Legros' men forcing the north
+                    # gate; La Haye Sainte's barn - napoleon-series, Wikipedia). Whether the rush carries is the
+                    # bayonet decision below: a garrison with cartridges and its nerve throws it back. 5 min ASSUMED.
+                    if not storm and mem.get('task')=='ATTACK' and st=='FIRE' and T-mem.get('t_state',T)>getattr(E,'POST_ASSAULT_S',300.0):
+                        storm=any(W.regs[r].mem.get('all_round') and W.regs[r].mem.get('state')=='HOLD' for r in er)
                     # the enemy in front has stopped firing (out of cartridges): the attackers see the fire die away
                     # and go in (La Haye Sainte about 18:30 - erenow/Barbero, Wikipedia). 60 s ASSUMED.
                     lf_=getattr(W,'last_fire_t',None)
@@ -619,7 +628,7 @@ class Behavior:
                         return float(((T-lf_[fm_])<60.0).mean())<0.1 and float((W.ammo[fm_]<=0).mean())>=0.5
                     silent=bool(er) and lf_ is not None and all(_dead_fire(r) for r in er)
                     if k.sum()>=10 and (k.sum()<1.3*len(m) or storm) and (wav or after_volley or storm or silent):
-                        if self.ahead_y(W,un,float(np.median(y[k])))is None and (after_volley or storm or silent or W.rng.random()<0.25*(0.5+un.traits['aggression'])):
+                        if (storm or silent or mem.get('charges',0)<2) and self.ahead_y(W,un,float(np.median(y[k])))is None and (after_volley or storm or silent or W.rng.random()<0.25*(0.5+un.traits['aggression'])):
                             mem.update(state='CHARGE',t_state=T,charges=mem.get('charges',0)+1,charge_to=pos[en[k]].mean(0),charge_from=mem['c'].copy(),
                                        contact=None,pursuit=False); mem.pop('refuse',None)
                             W.Cmd.log.append((T,f'{un.name} charges')); W.on_sound('shout',*W.unit_centre(un),reg=un.rid,sub='charge')
@@ -824,7 +833,12 @@ class Behavior:
                 fr=m[(W.sloty[m]>=np.percentile(W.sloty[m],80))] if len(m)>5 else m
                 dfront=float(cKDTree(pos[en]).query(pos[fr[::3]])[0].min()) if len(en) and len(fr) else 1e9
                 close=dfront<max(40.0,E.CHARGE_RANGE+20.0)
-                if mem.get('contact') is None and dfront>4.0:
+                # at a wall or barricade the rush stops at the wall, a few metres short of the men behind it: that is the
+                # moment of decision there (before, the chargers pressed against the wall for up to 90 s)
+                at_wall=False
+                if dfront<=9.0 and getattr(W.TER,'SOLD',None) is not None and len(fr):
+                    q_=pos[fr[::3]]+h[None]*3.0; i_,j_=W.TER._ij(q_[:,0],q_[:,1]); at_wall=bool((W.TER.SOLD[i_,j_]>0).any())
+                if mem.get('contact') is None and dfront>4.0 and not at_wall:
                     mem['c']=c+to/max(dd,1e-6)*min(dd,self.pace(un,'double')*DT)
                 elif mem.get('contact') is None:
                     mem['contact']=T+W.rng.uniform(2.0,6.0)             # at the bayonets' point: a moment, then one side goes
@@ -1181,7 +1195,11 @@ class Behavior:
             # garrison, out of ammunition, was overrun (Baring: 'we will stand by you, but we must have ammunition'
             # - his account; erenow/Barbero; Wikipedia). Share out of rounds ASSUMED.
             dry=float((W.ammo[em]<=0).mean())>=getattr(self.E,'DRY_GIVE_SHARE',0.5)
-            if e.mem.get('cohesion_state',0)>=1 or theirs<mine-0.15 or fresh_post or dry:
+            # a garrison behind its own walls is not rushed out of them by men merely steadier than it: only if it is
+            # already wavering, out of cartridges, or has only just got in (Hougoumont's walls held all day against
+            # assault after assault; La Haye Sainte fell when its ammunition was gone)
+            walled=e.mem.get('all_round') and e.mem.get('state')=='HOLD' and not fresh_post
+            if (not walled and (e.mem.get('cohesion_state',0)>=1 or theirs<mine-0.15)) or (walled and e.mem.get('cohesion_state',0)>=2) or fresh_post or dry:
                 if e.mem.get('all_round') and e.mem.get('feature') is not None:
                     mem['took_post']=(e.mem['feature'],e.mem.get('side',1.0))
                 e.mem.update(state='ROUT',t_state=T); W.morale[em]=np.minimum(W.morale[em],0.3); W.C.pinned[em]=0; W.abs_tgt[em]=np.nan
@@ -1297,7 +1315,14 @@ class Behavior:
                     df=np.nonzero(up&(W.cond==FIT)&(W.side==sd)&~W.captured&(W.role==PRIVATE))[0]; df=df[~np.isin(W.reg[df],chg)]
                     if len(df)==0: continue
                     dq,iq=ct.query(pos[df],distance_upper_bound=40); k=np.isfinite(dq)&(W.side[cm[np.minimum(iq,len(cm)-1)]]!=sd)
-                    W.morale[df[k]]-=E.CHARGE_SHOCK*W.expf[df[k]]
+                    # men behind a wall or bank the chargers must climb take the rush less hard, in the same proportion
+                    # as fire passing them frightens them less (COVER_FEAR; a garrison at its loopholes faced
+                    # assault after assault - Hougoumont)
+                    kk=np.nonzero(k)[0]
+                    if len(kk):
+                        cfm_=W.TER.cover_factor(pos[df[kk]],pos[cm[iq[kk]]],np.array(MAN_H)[W.post[df[kk]]])
+                        cf_=getattr(E,'COVER_FEAR',1.0)
+                        W.morale[df[kk]]-=E.CHARGE_SHOCK*W.expf[df[kk]]*(1-cf_+cf_*cfm_)
                     # wavering men caught at close quarters give up; once their battalion has broken and runs, only the
                     # men the chargers actually overtake are taken (the rest get away - surrendering was hard and the
                     # pursuit short; Muir, ch. on the end of the combat). Distances and rates PLACEHOLDER
