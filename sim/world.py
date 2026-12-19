@@ -289,7 +289,7 @@ class World:
         self.man_code=codes
     # ================================================================== queries used by command and behaviour
     @property
-    def pos(self): return np.stack([self.C.px,self.C.py],1)
+    def pos(self): return self.C._P.T          # a live view: reads cost nothing, and it moves with the men
     @property
     def C_units(self): return self.units
     def fit(self,idx): return self.alive[idx]&(self.cond[idx]==FIT)&~self.captured[idx]

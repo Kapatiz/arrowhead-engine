@@ -11,13 +11,16 @@ class Crowd:
     def __init__(self,n,bounds,radius=0.45,segments=()):
         self.n=n; self.bounds=[float(b) for b in bounds]; self.r=radius
         z=lambda: np.zeros(n,np.float32)
-        self.px,self.py,self.vx,self.vy,self.dvx,self.dvy=z(),z(),z(),z(),z(),z()
+        # px and py are the two rows of one (2, n) array, so pos can be a view of it rather than a fresh copy each
+        # time it is read (W.pos was read hundreds of times a step: np.stack was a tenth of the run at 36,000 men)
+        self._P=np.zeros((2,n),np.float32); self.px=self._P[0]; self.py=self._P[1]
+        self.vx,self.vy,self.dvx,self.dvy=z(),z(),z(),z()
         self.active=np.ones(n,np.uint8); self.pinned=np.zeros(n,np.uint8); self.rad=np.full(n,radius,np.float32)
         self.set_segments(segments)
     def set_segments(self,segs):
         self.seg=np.ascontiguousarray(np.array(segs,np.float32).reshape(-1,4)) if len(segs) else np.zeros((0,4),np.float32)
     @property
-    def pos(self): return np.stack([self.px,self.py],1)
+    def pos(self): return self._P.T
     def step(self,dt,relax=None,iters=1):
         relax=min(1.0,dt*4) if relax is None else relax
         x0,y0,x1,y1=self.bounds

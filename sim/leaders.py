@@ -124,7 +124,7 @@ class Leaders:
         if T >= self.next_blocks:
             self._blocks(); self.next_blocks = T + 2.0
         self._losses(T)
-        self._place(T)
+        if W.step_n % 2 == 0: self._place(T)      # officers re-aim at their posts 4 times a second (was 8)
         if W.step_n % 4 == 0: self._influence(T, 4 * DT)
         self._herd(T)
         if T >= self.next_conform:
