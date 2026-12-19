@@ -32,8 +32,9 @@ S. (2026-12-18) Speed: the same 120 s of the post_reserve fight went from 34.7 s
    per-man Python loops; leader influence used np.isin per leader. Results differ from before only by float order.
    Checked: flank_attack_1862 on 12 seeds, old code 8/12 and 6/12, new 7/12 and 6/12 - borderline before the
    speed-up. Later: W.pos is a live view of the crowd's position array (was a fresh np.stack on every read) and
-   officers re-aim at their posts every other step. Idle step: 12k men 0.035 -> 0.030 s, 36k 0.116 -> 0.101 s (was
-   0.07 / 0.22 before the first speed-up).
+   officers re-aimed at their posts every other step - REVERTED: v31 fell to 44/11 (wood hold 0/3, start sync, officer
+   exposure); _place every step is load-bearing (succession, posture, word of command). Idle step with the view only:
+   36k 0.116 -> 0.108 s.
 Q. PARKED 2026-12-17 ("disregard quatre bras"): Quatre Bras prerequisites, partly done.
    Done: arrivals during the battle (World._stage/_arrive: node arrive=dict(t, road, via, gap_s); tested on the QB map);
    positions research appended to battles/quatre_bras/TIMELINE.md; attacks on a wood go in (into_wood, WOOD_HALT_M 40,
