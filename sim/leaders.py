@@ -228,7 +228,7 @@ class Leaders:
 
     # ------------------------------------------------------------------ where they stand
     def _place(self, T):
-        W = self.W; L = self.L; pos = W.pos
+        W = self.W; L = self.L; pos = W.pos; O_ = []; P_ = []; V_ = []; Y_ = []
         for un in W.regs:
             cys = un.mem.get('coys')
             if not cys: continue
@@ -283,15 +283,20 @@ class Leaders:
                     for k, o in enumerate(closers):
                         aa = left + (k + 0.5) / nc_ * (right - left)
                         tg[o] = cen + l * aa + h * (rear - L['closers_behind'])
-                lying = st == 'WAIT' and len(m) and (W.post[m] == PRONE).mean() > 0.5
+                lying = bool(st == 'WAIT' and len(m) and (W.post[m] == PRONE).mean() > 0.5)
+                vmax = 2.0 if st in ('ROUT', 'CHARGE') else 1.6
                 for o, p in tg.items():
-                    d = p - pos[o]; Ld = float(np.hypot(*d))
-                    W.want[o] = d / max(Ld, 1e-6)
-                    W.speed[o] = min(2.0 if st in ('ROUT', 'CHARGE') else 1.6, Ld)
-                    # on their feet while the men fight (example); down on one knee with them while the battalion lies
-                    # under artillery fire with nothing to do (the officers' losses in Wellington's battalions over
-                    # 16-18 June were about the men's rate - Wikipedia OOB; posture itself ASSUMED)
-                    W.post[o] = KNEEL if lying else (STAND if L['stand_when_men_down'] else W.post[o])
+                    O_.append(o); P_.append(p); V_.append(vmax); Y_.append(lying)
+        # every officer and sergeant at once (was one at a time: half of this routine in a large battle)
+        if O_:
+            O_ = np.array(O_); P_ = np.array(P_, float); V_ = np.array(V_); Y_ = np.array(Y_, bool)
+            d = P_ - pos[O_]; Ld = np.hypot(d[:, 0], d[:, 1])
+            W.want[O_] = d / np.maximum(Ld, 1e-6)[:, None]
+            W.speed[O_] = np.minimum(V_, Ld)
+            # on their feet while the men fight (example); down on one knee with them while the battalion lies under
+            # artillery fire with nothing to do (the officers' losses in Wellington's battalions over 16-18 June were
+            # about the men's rate - Wikipedia OOB; posture itself ASSUMED)
+            W.post[O_] = np.where(Y_, KNEEL, STAND if L['stand_when_men_down'] else W.post[O_])
 
     # ------------------------------------------------------------------ presence
     def _influence(self, T, dt):
@@ -320,16 +325,24 @@ class Leaders:
             ls = lead[self.kind[lead] == kk]
             if len(ls) == 0: continue
             rad, wgt = L['influence'][names[kk]]
-            nb = tr.query_ball_point(W.pos[ls], rad)
-            for li, lst in zip(ls, nb):
-                if not lst or routed[W.reg[li]] or li == -1: continue
-                ix = up[np.array(lst)]; ix = ix[(W.reg[ix] == W.reg[li]) & (ix != li)]
-                if kk in (2, 3, 5) and li in coy_of: ix = ix[coy_id[ix] == coy_of[li]]
-                if len(ix) == 0: continue
-                g = wgt
-                if W.post[li] == STAND and (W.post[ix] > STAND).mean() > 0.5 and W.supp[ix].mean() > 0.05:
-                    g *= L['example_mult']
-                W.lead[ix] = np.maximum(W.lead[ix], g)
+            # all leaders of this kind at once, the leader-man pairs as one array (was a loop per leader over Python
+            # neighbour lists: a quarter of the step in a large battle)
+            pr = cKDTree(W.pos[ls]).sparse_distance_matrix(tr, rad, output_type='ndarray')
+            if len(pr) == 0: continue
+            li = ls[pr['i']]; ix = up[pr['j']]
+            keep = (W.reg[ix] == W.reg[li]) & (ix != li) & ~routed[W.reg[li]]
+            if kk in (2, 3, 5):
+                cl = np.array([coy_of.get(int(o), -1) for o in ls])[pr['i']]
+                keep &= (cl < 0) | (coy_id[ix] == cl)
+            li = li[keep]; ix = ix[keep]
+            if len(ix) == 0: continue
+            # an officer on his feet among men who are down and under fire: his example counts for more
+            ul, inv = np.unique(li, return_inverse=True)
+            cnt = np.bincount(inv); down = np.bincount(inv, weights=(W.post[ix] > STAND)) / cnt
+            sup = np.bincount(inv, weights=W.supp[ix]) / cnt
+            ex = (W.post[ul] == STAND) & (down > 0.5) & (sup > 0.05)
+            g = np.where(ex, wgt * L['example_mult'], wgt).astype(np.float32)[inv]
+            np.maximum.at(W.lead, ix, g)
 
     # ------------------------------------------------------------------ the word of command
     def word_delay(self, r, men, T, t_go):

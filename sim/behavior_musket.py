@@ -925,6 +925,7 @@ class Behavior:
         priv=W.role==PRIVATE
         # defenders in cover hold their fire until the attackers are close and in sight, then volley
         uid=np.nonzero(up&~waiting&priv)[0]
+        foe_tree={}                                  # one tree of each side's men per call, not one per battalion
         for un in regs:
             if not un.mem.get('held'): continue
             m=un.men[W.fit(un.men)]
@@ -944,7 +945,8 @@ class Behavior:
                     if 0<yy<un.mem.get('hold_m',E.HOLD_FIRE_M) and abs(xx)<un.mem.get('half_n',60)+30: near=True; break
                 if not near: continue
             if len(foe)==0: continue
-            dq,iq=cKDTree(pos[foe]).query(pos[m[::7]],distance_upper_bound=un.mem.get('hold_m',E.HOLD_FIRE_M)); ok=np.isfinite(dq)
+            if un.side not in foe_tree: foe_tree[un.side]=cKDTree(pos[foe],balanced_tree=False,compact_nodes=False)
+            dq,iq=foe_tree[un.side].query(pos[m[::7]],distance_upper_bound=un.mem.get('hold_m',E.HOLD_FIRE_M)); ok=np.isfinite(dq)
             if ok.any():
                 blk,_=W.TER.los(pos[m[::7]][ok],pos[foe[iq[ok]]],1.6,1.5,n=20)
                 if (~blk).any() or (un.mem.get('fired_on') and not un.mem.get('volley_doctrine')):
@@ -957,17 +959,15 @@ class Behavior:
         giving=np.isin(W.reg,[r.rid for r in regs if r.mem.get('state')=='GIVE'])
         infeat=np.isin(W.reg,[r.rid for r in regs if r.mem.get('state')=='HOLD' or (r.mem.get('feature') is not None and r.mem.get('state')=='FIRE')])
         canfire=up&(W.cond==FIT)&(W.ammo>0)&~held&priv&~W.captured&(firing|W.skirm)&(W.act==0)&(W.flint_t<=T)   # not while fixing a new flint
-        cand=np.nonzero(canfire)[0]; newhit=[]; hitby={}
+        cand=np.nonzero(canfire)[0]; newhit=[]; hitby={}; all_tree=None
         miss=E.MISFIRE['rain'] if W.ENV.rain>0.2 else E.MISFIRE['dry']
         for sd in (0,1):
             sh=cand[W.side[cand]==sd]; en=np.nonzero(W.alive&(W.side!=sd)&(W.cond!=WALKW)&~W.captured)[0]
             if len(sh)==0 or len(en)==0: continue
-            d_,i_=cKDTree(pos[en]).query(pos[sh],k=min(30,len(en)),distance_upper_bound=min(320,W.ENV.vis_range*1.5))
-            d_=np.atleast_2d(d_); i_=np.atleast_2d(i_)
-            if d_.shape[1]>6:
-                rc=np.sort(rng.integers(3,d_.shape[1],(len(sh),3)),1); cols=np.c_[np.tile([0,1,2],(len(sh),1)),rc]
-                d_=np.take_along_axis(d_,cols,1); i_=np.take_along_axis(i_,cols,1)
-            dmin=d_[:,0]; rate=np.where(dmin<60,E.RPM_CLOSE,E.RPM_BASE)/60.0*np.where(giving[sh],0.5,1.0)
+            # nearest enemy for every man (it sets his rate of fire), the wider choice of targets only for the men who
+            # fire this step (was: thirty neighbours for every man, a third of the step in a large battle)
+            etree=cKDTree(pos[en],balanced_tree=False,compact_nodes=False); KQ=min(30,len(en)); RQ=min(320,W.ENV.vis_range*1.5)
+            dmin=np.asarray(etree.query(pos[sh],k=1,distance_upper_bound=RQ,workers=-1)[0]).reshape(len(sh)); rate=np.where(dmin<60,E.RPM_CLOSE,E.RPM_BASE)/60.0*np.where(giving[sh],0.5,1.0)
             if hasattr(E,'RPM_BANDS'):                # rate by range bands (eras/zulu_1879.py: volley far, independent close)
                 rb=np.full(len(sh),E.RPM_BANDS[-1][1])
                 for lim,r_ in reversed(E.RPM_BANDS): rb=np.where(dmin<=lim,r_,rb)
@@ -975,8 +975,13 @@ class Behavior:
             rate=rate*self._weapon_rate(W,sh)        # the rifle loads slower; a fouled barrel slower still
             vol=volley[sh]&~W.vfired[sh]
             fire=(rng.random(len(sh))<rate*FD*np.isfinite(dmin))|(vol&(rng.random(len(sh))<FD/1.5))
-            sh=sh[fire]; d_=d_[fire]; i_=i_[fire]
+            sh=sh[fire]
             if len(sh)==0: continue
+            d_,i_=etree.query(pos[sh],k=KQ,distance_upper_bound=RQ)
+            d_=np.asarray(d_).reshape(len(sh),-1); i_=np.asarray(i_).reshape(len(sh),-1)
+            if d_.shape[1]>6:
+                rc=np.sort(rng.integers(3,d_.shape[1],(len(sh),3)),1); cols=np.c_[np.tile([0,1,2],(len(sh),1)),rc]
+                d_=np.take_along_axis(d_,cols,1); i_=np.take_along_axis(i_,cols,1)
             ok=np.isfinite(d_); si,ki=np.nonzero(ok); A=sh[si]; B=en[i_[si,ki]]
             eyeA=np.where(getattr(W,'rise',np.zeros(W.N,bool))[A],self.EYE[STAND],self.EYE[W.post[A]])   # he rises to fire
             blk,trans=W.TER.los(pos[A],pos[B],eyeA,np.where(W.cond[B]>=INCAP,0.3,np.where(getattr(W,'armv',np.zeros(W.N,np.int8))[B]==1,2.2,self.TGT_H[W.post[B]])),n=20,vis_range=W.ENV.vis_range)
@@ -1078,7 +1083,8 @@ class Behavior:
                 key=(int(a_),int(b_))
                 if key not in pair: pair[key]=(b_<0) or (a_<0) or not knows(regs[b_],a_,T,30.0)
                 unseen[k_]=pair[key]
-            nbr=cKDTree(pos).query_ball_point(pos[tj],3.0)
+            if all_tree is None: all_tree=cKDTree(pos,balanced_tree=False,compact_nodes=False)
+            nbr=all_tree.query_ball_point(pos[tj],3.0,workers=-1)
             HH=W.human.H; ff,rf=HH.get('flank_fear',1.0),HH.get('rear_fear',1.0)
             # all shots at once (was a loop over shots calling cover_factor for each: a large part of the step)
             ln_=np.fromiter((len(x) for x in nbr),int,len(nbr))
@@ -1132,23 +1138,25 @@ class Behavior:
                     u=(pos[tj[mi]]-pos[sh[mi]])/np.maximum(dist[mi],1e-6)[:,None]
                     steps=np.arange(0.5,PO['max_m'],0.5)
                     P2=pos[tj[mi]][:,None,:]+u[:,None,:]*steps[None,:,None]
-                    dq,iq=cKDTree(pos[foes]).query(P2.reshape(-1,2),distance_upper_bound=PO['corridor'])
+                    dq,iq=cKDTree(pos[foes],balanced_tree=False,compact_nodes=False).query(P2.reshape(-1,2),distance_upper_bound=PO['corridor'],workers=-1)
                     dq=dq.reshape(len(mi),-1); iq=iq.reshape(len(mi),-1)
                     mounted=(W.role==RIDER)|(getattr(W,'arm',np.zeros(W.N,np.int8))==1)
                     if getattr(W,'leaders',None) is not None: mounted=mounted|(W.leaders.kind==1)
-                    for k_ in range(len(mi)):
-                        cols=np.nonzero(np.isfinite(dq[k_]))[0]
-                        if not len(cols): continue
-                        js=foes[iq[k_,cols]]; ok_=js!=tj[mi[k_]]
-                        if not ok_.any(): continue
-                        c0=cols[ok_][0]; j2=foes[iq[k_,c0]]; behind=steps[c0]
-                        hf=1.3 if mounted[j2] else self.PT[W.post[j2]]/max(self.PT[W.post[tj[mi[k_]]]],1e-6)
-                        c2=float(W.TER.cover_factor(pos[j2][None],pos[sh[mi[k_]]][None],np.array([MAN_H[W.post[j2]]]))[0])
-                        q=p_raw[mi[k_]]*PO['k']*hf*c2*math.exp(-behind/PO['decay_m'])
+                    # (all misses at once: the first man in each ball's path who is not the man it was aimed at)
+                    fin=np.isfinite(dq); iqc=np.minimum(iq,len(foes)-1)
+                    okm=fin&(foes[iqc]!=tj[mi][:,None])
+                    rows=np.nonzero(okm.any(1))[0]
+                    if len(rows):
+                        c0=okm[rows].argmax(1); j2=foes[iqc[rows,c0]]; behind=steps[c0]
+                        tgt=tj[mi[rows]]
+                        hf=np.where(mounted[j2],1.3,np.array(self.PT)[W.post[j2]]/np.maximum(np.array(self.PT)[W.post[tgt]],1e-6))
+                        c2=W.TER.cover_factor(pos[j2],pos[sh[mi[rows]]],np.array(MAN_H)[W.post[j2]])
+                        q=p_raw[mi[rows]]*PO['k']*hf*c2*np.exp(-behind/PO['decay_m'])
                         if not hasattr(W,'exposure'): W.exposure=np.zeros(W.N)
-                        W.exposure[j2]+=min(q,0.9)
-                        if rng.random()<q:
-                            newhit.append(j2); hitby.setdefault(int(j2),('musket',int(W.reg[sh[mi[k_]]])))
+                        np.add.at(W.exposure,j2,np.minimum(q,0.9))
+                        hit2=rng.random(len(rows))<q
+                        for jj,ss in zip(j2[hit2],sh[mi[rows[hit2]]]):
+                            newhit.append(jj); hitby.setdefault(int(jj),('musket',int(W.reg[ss])))
             newhit+=list(tj[hit]); W.stats['shots'][sd]+=len(sh); W.stats['hits'][sd]+=int(hit.sum())
             for a_,b_ in zip(sh[hit],tj[hit]):
                 wn=E.WEAPON_IDS[W.weap[a_]] if W.weap[a_]<len(E.WEAPON_IDS) else ''

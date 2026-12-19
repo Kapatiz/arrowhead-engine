@@ -302,10 +302,17 @@ class World:
     def unit_strength(self,un):
         m=self.unit_men(un); return int(self.fit(m).sum())
     def unit_centre(self,un):
+        # computed once per unit per step (it is asked for many times a step; within a step it barely moves)
+        ck=getattr(self,'_uc_cache',None)
+        if ck is None or ck[0]!=self.step_n: ck=None
+        key=id(un); v=ck[1].get(key) if ck is not None else None
+        if v is not None: return v.copy()
         m=self.unit_men(un); f=m[self.fit(m)]
         if len(f)==0: f=m
-        if len(f)==0: return self.pos[un.cmdr] if un.cmdr>=0 else np.zeros(2)
-        return np.median(self.pos[f],0)
+        if len(f)==0: v=self.pos[un.cmdr].copy() if un.cmdr>=0 else np.zeros(2)
+        else: v=np.median(self.pos[f],0)
+        if ck is not None: ck[1][key]=v
+        return v.copy()
     def unit_fresh(self,un):
         m=self.unit_men(un); f=self.fit(m)
         return len(m)>0 and f.mean()>0.85 and float(self.morale[m[f]].mean())>0.7
@@ -501,6 +508,7 @@ class World:
         self.want[:]=out_w; self.speed[:]=self.cur_speed
     def step(self):
         T=self.T; DT=self.DT; E=self.E; C=self.C
+        self._uc_cache=(self.step_n,{})              # unit centres are cached only inside a step
         self.ENV.update(T,DT); self.TER.apply_weather(self.ENV.wetness,self.ENV.snow)
         if self.step_n%5==0: self.ENV.step_smoke(5*DT)
         if self.step_n%8==3: self._raise_dust(8*DT)
@@ -581,7 +589,7 @@ class World:
         if getattr(self,'fly_now',None): self._flights(T)
         if self.step_n%self.REC_EVERY==0 and self.spec.get('record',True): self.record(T)
         if self.step_n%self.STAT_EVERY==0: self.stat_frame(T)
-        self.T+=DT; self.step_n+=1
+        self.T+=DT; self.step_n+=1; self._uc_cache=None
     # ================================================================== a rider falling at speed
     SEAT_H=1.5      # m, a rider's body above the ground in the saddle (ASSUMED: horse ~1.5-1.6 m at the withers)
     SLIDE_MU=0.6    # friction of a body sliding and rolling on grass (ASSUMED)
